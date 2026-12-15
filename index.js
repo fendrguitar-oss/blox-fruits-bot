@@ -28,28 +28,20 @@ const ALIASES = {
 
 const MOVE_DATA = {
   fruits: {
-    "Portal": { role: "utility", opener: "Portal Z (Dimensional Rift)", mid: "Portal X -> Portal V", finisher: "Portal F", ken: "Opponents can Ken-trick right as Portal Z ends—hold CDK Z or fire Skull Guitar X immediately." },
-    "Dough": { role: "stun", opener: "Dough V (Dough Fist Fusillade)", mid: "Dough X -> Dough C", finisher: "Dough Z", ken: "Dough C is Ken-trickable if you delay; connect Spikey Trident X before the slam finishes." },
-    "Rumble": { role: "stun", opener: "Rumble X (Thunderstorm)", mid: "Rumble V (Sky Judgment)", finisher: "Rumble Z", ken: "Rumble X has slow startup; bait their flash step first or start with Kabucha Z stun." },
-    "Ice": { role: "stun", opener: "Ice V (Glacial Epoch)", mid: "Ice C -> Ice Z", finisher: "Ice X", ken: "Ice C can be Ken-tricked in mid-air; use Cyborg V3 right after Ice V." },
-    "Dark": { role: "stun", opener: "Dark X (Black Hole)", mid: "Dark C (World of Darkness)", finisher: "Dark Z", ken: "Dark C's final knockback can be Ken-tricked—dash in with sword X before the last tick." },
-    "Sand": { role: "stun", opener: "Sand X (Sand Tornado)", mid: "Sand V -> Sand C", finisher: "Sand Z", ken: "Sand X can be Ken-dodged if fired raw; confirm with Kabucha Z or sword stun first." },
-    "Kitsune": { role: "burst", opener: "Kitsune C (Tails of Burning Agony)", mid: "Kitsune X -> Kitsune Z", finisher: "Kitsune F", ken: "Kitsune Z explosion can be Ken-tricked; chain Godhuman C (held) to break Instinct." },
-    "Dragon": { role: "burst", opener: "Dragon C (Scorching Downfall)", mid: "Dragon X (Infernal Pincer)", finisher: "Dragon Z", ken: "Dragon X grab can be Ken-tricked at the edge; lead with Dragonheart X." },
-    "Yeti": { role: "burst", opener: "Yeti X (Glacial Slam)", mid: "Yeti C (Avalanche Crush)", finisher: "Yeti Z", ken: "Yeti Z is Ken-trickable at range; stay close and chain melee X." },
-    "Gas": { role: "stun", opener: "Gas X (Suffocating Cloud)", mid: "Gas V -> Gas C", finisher: "Gas Z", ken: "Gas C ticks are Ken-trickable unless broken by Sanguine C or Cyborg V3." },
-    "Gravity": { role: "stun", opener: "Gravity X (Gravity Push)", mid: "Gravity V (Meteor Pitch)", finisher: "Gravity C", ken: "Gravity V startup is slow; lock them with Gravity X + Yama X first." },
-    "T-Rex": { role: "burst", opener: "T-Rex X (Predator Rush)", mid: "T-Rex C -> T-Rex Z", finisher: "T-Rex F", ken: "T-Rex Z can be Ken-tricked if not preceded by a gun or sword stun." },
-    "Spirit": { role: "burst", opener: "Spirit V (End of Times)", mid: "Spirit C -> Spirit X", finisher: "Spirit Z", ken: "Spirit X can be Ken-dodged; pop Spirit V immediately after your sword pull." },
-    "Venom": { role: "burst", opener: "Venom X (Noxious Shot)", mid: "Venom C (Toxic Fog)", finisher: "Venom Z", ken: "Venom C drains Instinct fast, but opponents can flash-step out if not stunned." },
-    "Shadow": { role: "stun", opener: "Shadow Z (Somber Rebellion)", mid: "Shadow V (Corvus Torment)", finisher: "Shadow X", ken: "Shadow Z is single-target and Ken-trickable if you miss the direct grab." },
-    "Blizzard": { role: "stun", opener: "Blizzard V (Blizzard Domain)", mid: "Blizzard C -> Blizzard X", finisher: "Blizzard Z", ken: "Opponents can Ken-trick Blizzard C while inside V—break Ken with Skull Guitar X." },
-    "Leopard": { role: "burst", opener: "Leopard X (Spiraling Kick)", mid: "Leopard Z -> Leopard C", finisher: "Leopard F", ken: "Leopard Z projectiles are Ken-trickable; close the gap with Leopard X first." },
-    "Control": { role: "utility", opener: "Control Z (Room) -> Control X", mid: "Control C (Gamma Rush)", finisher: "Control V", ken: "Control C can be Ken-tricked on the teleport dash—use Echo Knife / sword stun first." },
-    "Buddha": { role: "utility", opener: "Buddha Z -> M1 Pressure", mid: "Buddha X", finisher: "Buddha C", ken: "Buddha X is slow and easily Ken-tricked; rely on Shark Anchor X + melee combos." },
-    "Sound": { role: "stun", opener: "Sound C (Presto Tempo)", mid: "Sound V -> Sound X", finisher: "Sound Z", ken: "Sound X notes are Ken-trickable; keep Tempo meter full for speed + stun." },
-    "Mammoth": { role: "burst", opener: "Mammoth X (Ancient Stampede)", mid: "Mammoth C -> Mammoth Z", finisher: "Mammoth F", ken: "Mammoth Z slam can be Ken-tricked if you don't land X first." },
-    "Diamond": { role: "utility", opener: "Diamond Z -> Diamond V", mid: "Diamond X", finisher: "Diamond C", ken: "Diamond X is Ken-trickable; use Diamond V flash to blind before sword burst." }
+    "Portal": { role: "utility", ground: "Portal Z -> Portal X", air: "Portal Z (Air) -> Portal F", slam: "Portal Z -> Sword Downward Slam", ken: "Opponents can Ken-trick right as Portal Z ends—hold CDK Z or fire Skull Guitar X immediately." },
+    "Dough": { role: "stun", ground: "Dough V -> Dough X (Ground: Missile Jab) -> Dough C", air: "Dough X (Air: Pastry River Slam) -> Dough V -> Dough C", slam: "Dough X (Air Slam) -> Dough V -> Dough C", ken: "Dough X (Ground) grabs, while Dough X (Air) slams down—connect Spikey Trident X before the slam ends." },
+    "Rumble": { role: "stun", ground: "Rumble X (Ground: Thunderstorm) -> Rumble V", air: "Rumble F (Teleport) -> Rumble C -> Rumble X (Air)", slam: "Rumble C -> Sword Pull Down -> Rumble V (Ground)", ken: "Rumble X has a much smaller hitbox in the air—confirm with Kabucha Z or sword stun first." },
+    "Ice": { role: "stun", ground: "Ice V (Ground Only) -> Ice C (Ground) -> Ice Z", air: "Ice C (Air) -> Sword Downward Pull -> Ice V (Ground)", slam: "Gravity Cane / Spikey X (Pull to Ground) -> Ice V -> Ice C", ken: "Ice V cannot hit airborne targets—always pull air campers down to the floor first." },
+    "Dark": { role: "stun", ground: "Dark X (Ground) -> Dark C (World of Darkness)", air: "Dark X (Air Teleport Grab) -> Dark Z", slam: "Dark X (Air Grab) -> Sword Slam -> Dark C (Ground)", ken: "Dark C's final knockback can be Ken-tricked—dash in with sword X before the last tick." },
+    "Sand": { role: "stun", ground: "Sand X (Ground Tornado) -> Sand V -> Sand C", air: "Sand C (Air) -> Sand X -> Sand Z", slam: "Sand X -> Sword Pull Down -> Sand V (Ground)", ken: "Sand V has a much larger AoE on the ground—slam aerial targets down before casting V." },
+    "Kitsune": { role: "burst", ground: "Kitsune C -> Kitsune X (Ground) -> Kitsune Z", air: "Kitsune F (Air Dash) -> Kitsune C -> Kitsune X (Air)", slam: "Kitsune X (Air) -> Kitsune C -> Kitsune Z", ken: "Kitsune Z explosion can be Ken-tricked; chain Godhuman C (held) to break Instinct." },
+    "Dragon": { role: "burst", ground: "Dragon C (Ground) -> Dragon X -> Dragon Z", air: "Dragon C (Air: Scorching Downfall) -> Dragon X (Air Grab)", slam: "Dragon C (Air) -> Dragon X (Slam) -> Dragon Z", ken: "Dragon X grab can be Ken-tricked at the edge; lead with Dragonheart X." },
+    "Yeti": { role: "burst", ground: "Yeti X (Ground Slam) -> Yeti C -> Yeti Z", air: "Yeti F (Air Grab) -> Yeti X (Air Slam) -> Yeti C", slam: "Yeti X (Air Slam) -> Yeti C -> Yeti Z", ken: "Yeti Z is Ken-trickable at range; stay close and chain melee X." },
+    "Gas": { role: "stun", ground: "Gas X (Ground) -> Gas V -> Gas C", air: "Gas X (Air) -> Gas C -> Gas Z", slam: "Gas X (Air) -> Sword Slam -> Gas V (Ground)", ken: "Gas C ticks are Ken-trickable unless broken by Sanguine C or Cyborg V3." },
+    "Gravity": { role: "stun", ground: "Gravity X (Ground Push) -> Gravity V -> Gravity C", air: "Gravity X (Air) -> Gravity C -> Gravity Z", slam: "Gravity X (Air) -> Yama X -> Gravity V (Ground)", ken: "Gravity V startup is slow in the air; lock them on the ground with Gravity X + Yama X first." },
+    "Quake": { role: "stun", ground: "Quake V (Ground: Seaquake) -> Quake X", air: "Quake V (Air: Dual Tsunami) -> Quake C", slam: "Quake V (Air) -> Sword Pull -> Quake X (Ground)", ken: "Quake V changes from ground shockwave to air waves—both are Ken-trickable without stun." },
+    "Magma": { role: "burst", ground: "Magma V (Ground Puddles) -> Magma X -> Magma C", air: "Magma V (Air Meteor Rain) -> Magma C (Air Grab)", slam: "Magma C (Air Slam) -> Magma V (Ground Puddles)", ken: "Magma requires heavy stun—only use Magma V on the ground after a sword/gun stun." },
+    "Light": { role: "burst", ground: "Light V (Ground) -> Light X -> Light C", air: "Light C (Air Grab) -> Light V (Air) -> Light Z", slam: "Light C (Air Slam) -> Light V (Ground)", ken: "Light X is easily Ken-tricked; confirm with Light C grab first." }
   },
   swords: {
     "Cursed Dual Katana": { opener: "CDK Z (Hold) -> CDK X", mid: "CDK Z (Hold) -> CDK X", ken: "Unheld CDK Z is Ken-trickable—always tap-hold Z for the tornado Ken-break." },
@@ -85,53 +77,67 @@ function levenshtein(a, b) {
   for (let i = 1; i <= b.length; i++) {
     for (let j = 1; j <= a.length; j++) {
       m[i][j] = b[i - 1] === a[j - 1] ? m[i - 1][j - 1] : Math.min(m[i - 1][j - 1] + 1, m[i][j - 1] + 1, m[i - 1][j] + 1);
+    }
+  }
+  return m[b.length][a.length];
+}
 
-}
-}
-return m[b.length][a.length];
-}
 function resolveItem(input, list) {
-if (!input) return null;
-const clean = input.trim().toLowerCase();
-if (ALIASES[clean] && list.includes(ALIASES[clean])) return ALIASES[clean];
-const exact = list.find(i => i.toLowerCase() === clean);
-if (exact) return exact;
-const partial = list.find(i => i.toLowerCase().includes(clean));
-if (partial) return partial;
-let best = list[0], minDist = Infinity;
-for (const item of list) {
-const d = levenshtein(clean, item.toLowerCase());
-if (d < minDist) { minDist = d; best = item; }
+  if (!input) return null;
+  const clean = input.trim().toLowerCase();
+  if (ALIASES[clean] && list.includes(ALIASES[clean])) return ALIASES[clean];
+  const exact = list.find(i => i.toLowerCase() === clean);
+  if (exact) return exact;
+  const partial = list.find(i => i.toLowerCase().includes(clean));
+  if (partial) return partial;
+  let best = list[0], minDist = Infinity;
+  for (const item of list) {
+    const d = levenshtein(clean, item.toLowerCase());
+    if (d < minDist) { minDist = d; best = item; }
+  }
+
+
+  return minDist <= 4 ? best : input;
 }
-return minDist <= 4 ? best : input;
-}
-function buildUniqueCombo(fruit, sword, gun, style, mut) {
-const fData = MOVE_DATA.fruits[fruit] || { role: "burst", opener: fruit + " X", mid: fruit + " C -> " + fruit + " Z", finisher: fruit + " V", ken: "Opponents can Ken-trick multi-hit moves—use your gun stun or Cyborg V3 mid-combo." };
+function buildUniqueCombo(fruit, sword, gun, style, mut, pos) {
+const fData = MOVE_DATA.fruits[fruit] || {
+role: "burst",
+ground: fruit + " X (Ground) -> " + fruit + " C",
+air: fruit + " X (Air) -> " + fruit + " C",
+slam: fruit + " C (Air Slam) -> " + fruit + " V (Ground)",
+ken: "Opponents can Ken-trick multi-hit moves—use your gun stun or Cyborg V3 mid-combo."
+};
 const sData = MOVE_DATA.swords[sword] || { opener: sword + " X", mid: sword + " Z -> " + sword + " X", ken: "" };
 const gData = MOVE_DATA.guns[gun] || { stun: gun + " X", ken: gun + " Z" };
 const stData = MOVE_DATA.styles[style] || { chain: style + " Z -> " + style + " C -> " + style + " X", ken: "" };
+const mode = pos || (fruit === "Ice" ? "ground" : "hybrid");
+const fruitSeq = mode === "air" ? fData.air : (mode === "ground" ? fData.ground : fData.slam);
+const modeLabel = mode === "air" ? "Air PvP" : (mode === "ground" ? "Ground PvP" : "Air-to-Ground Slam");
 const prefix = (mut && (mut.includes("Dragon") || mut.includes("Awakened"))) ? "[" + mut + "] " : "";
 const kenTip = "• " + fData.ken + (sData.ken ? "\n• " + sData.ken : "") + (stData.ken ? "\n• " + stData.ken : "");
-if (fData.role === "utility") {
+if (mode === "air") {
 return {
-steps: "1. Catch: " + prefix + fData.opener + "\n2. Sword Burst: " + sData.mid + "\n3. Gun Stun: " + gData.stun + "\n4. Finisher: " + stData.chain,
-oneLine: "" + prefix + fData.opener + " -> " + sData.mid + " -> " + gData.stun + " -> " + stData.chain + "",
-howToUse: "Use " + fData.opener + " to catch your target off-guard, burst with " + sword + ", stun with " + gun + " to stop flash-step escapes, and finish with " + style + ".",
+modeLabel: modeLabel,
+steps: "1. Aerial Catch: " + sData.opener + " -> " + gData.stun + "\n2. Mid-Air Fruit Chain: " + prefix + fruitSeq + "\n3. Aerial Finisher: " + stData.chain,
+oneLine: sData.opener + " -> " + gData.stun + " -> " + prefix + fruitSeq + " -> " + stData.chain,
+howToUse: "Designed for mid-air fights: catch them in the sky with " + sword + " + " + gun + ", chain " + fruit + "'s aerial variants without losing altitude, and finish with " + style + ".",
 kenWarning: kenTip
 };
 }
-if (fData.role === "stun") {
+if (mode === "hybrid") {
 return {
-steps: "1. Stun Starter: " + prefix + fData.opener + "\n2. Pull: " + sData.mid + "\n3. Fruit Extend: " + fData.mid + "\n4. One-Shot: " + gData.ken + " -> " + stData.chain,
-oneLine: "" + prefix + fData.opener + " -> " + sData.mid + " -> " + fData.mid + " -> " + gData.ken + " -> " + stData.chain + "",
-howToUse: "Land " + fData.opener + " to lock them in stun, pull them in with " + sword + ", extend with " + fruit + ", and close with " + gun + " + " + style + ".",
+modeLabel: modeLabel,
+steps: "1. Air Catch & Slam Down: " + prefix + fruitSeq + "\n2. Ground Sword Lock: " + sData.mid + "\n3. Ground Finisher: " + gData.stun + " -> " + stData.chain,
+oneLine: prefix + fruitSeq + " -> " + sData.mid + " -> " + gData.stun + " -> " + stData.chain,
+howToUse: "Starts in the air and slams the opponent to the ground so your ground-locked moves (" + sword + " / " + style + ") land cleanly without them dashing away.",
 kenWarning: kenTip
 };
 }
 return {
-steps: "1. Catch: " + sData.opener + " -> " + gData.stun + "\n2. Fruit Unload: " + prefix + fData.opener + " -> " + fData.mid + "\n3. Finisher: " + stData.chain + " -> " + fData.finisher,
-oneLine: "" + sData.opener + " -> " + gData.stun + " -> " + prefix + fData.opener + " -> " + fData.mid + " -> " + stData.chain + " -> " + fData.finisher + "",
-howToUse: "Open with " + sword + " and " + gun + " to force out Instinct, dump " + fruit + "'s burst moves while stunned, and finish with " + style + ".",
+modeLabel: modeLabel,
+steps: "1. Ground Stun/Catch: " + prefix + fruitSeq + "\n2. Sword Extend: " + sData.mid + "\n3. Gun Check: " + gData.stun + "\n4. Ground Finisher: " + stData.chain,
+oneLine: prefix + fruitSeq + " -> " + sData.mid + " -> " + gData.stun + " -> " + stData.chain,
+howToUse: "Pure ground combo: use " + fruit + "'s ground-only hitboxes to stun them on the floor, extend with " + sword + ", and lock them down with " + gun + " + " + style + ".",
 kenWarning: kenTip
 };
 }
@@ -157,10 +163,10 @@ race: "Cyborg V4 / Shark V4",
 accessory: "Pale Scarf / Swan Glasses",
 trinket: "Ring of the Arcanist IV (Modifiers: Overcharged + Piercing)",
 stats: "Max Melee, Max Defense, Max Blox Fruit",
-steps: "1. Heavy Stun: Dough V\n2. Extend: Dough X -> Dough C\n3. Pull: Spikey Trident X\n4. Finisher: Kabucha Z -> Godhuman Z -> C (Hold) -> X",
-oneLine: "Dough V -> Dough X -> Dough C -> Spikey Trident X -> Kabucha Z -> Godhuman Z -> Godhuman C (Hold) -> Godhuman X",
-howToUse: "Catch them in Dough V, chain X into C, pull them out of the ground slam with Spikey Trident X, stun with buffed Kabucha Z, and finish with Godhuman.",
-kenWarning: "• Opponents can Ken-trick Dough C's slam or unheld Godhuman C—use Cyborg V3 or hold Godhuman C."
+steps: "1. Heavy Stun: Dough V\n2. Extend: Dough X (Ground) -> Dough C\n3. Pull: Spikey Trident X\n4. Finisher: Kabucha Z -> Godhuman Z -> C (Hold) -> X",
+oneLine: "Dough V -> Dough X (Ground) -> Dough C -> Spikey Trident X -> Kabucha Z -> Godhuman Z -> Godhuman C (Hold) -> Godhuman X",
+howToUse: "Catch them in Dough V, chain Ground X into C, pull them out of the ground slam with Spikey Trident X, stun with buffed Kabucha Z, and finish with Godhuman.",
+kenWarning: "• Dough X (Air) slams down instead of grabbing; opponents can Ken-trick Dough C's slam or unheld Godhuman C."
 },
 dragon_transformed: {
 name: "Dragon / Beast Meta",
@@ -187,16 +193,16 @@ howToUse: "Dash in with Yama X, break Instinct with Yama Z, fire Kitsune C + X +
 kenWarning: "• Kitsune Z and unheld Godhuman C are Ken-trickable; ensure Yama Z breaks Instinct first."
 },
 ice_stun: {
-name: "Ice V2 Air-Stun Meta",
+name: "Ice V2 Ground-Stun Meta",
 build: "Godhuman + Ice V2 + Gravity Cane + Kabucha",
 race: "Cyborg V4 (Best for Ice)",
 accessory: "Pale Scarf / Valkyrie Helm",
 trinket: "Ring of Twin Blades IV (Modifiers: Overcharged + Executioner)",
 stats: "Max Melee, Max Defense, Max Blox Fruit",
-steps: "1. Freeze: Ice V -> Ice C\n2. Gravity Pull: Gravity Cane Z -> X\n3. Stun Lock: Ice Z -> Kabucha Z\n4. Finisher: Godhuman Z -> C (Hold) -> X",
-oneLine: "Ice V -> Ice C -> Gravity Cane Z -> Gravity Cane X -> Ice Z -> Kabucha Z -> Godhuman Z -> Godhuman C (Hold) -> Godhuman X",
-howToUse: "Freeze with Ice V (works in air too), chain Ice C + Gravity Cane Z, use Kabucha Z's 0.5s stun to extend, and finish with Godhuman.",
-kenWarning: "• Ice C can be Ken-tricked—pop Cyborg V3 right after Ice V lands."
+steps: "1. Ground Freeze: Ice V (Ground) -> Ice C\n2. Gravity Pull: Gravity Cane Z -> X\n3. Stun Lock: Ice Z -> Kabucha Z\n4. Finisher: Godhuman Z -> C (Hold) -> X",
+oneLine: "Ice V (Ground) -> Ice C -> Gravity Cane Z -> Gravity Cane X -> Ice Z -> Kabucha Z -> Godhuman Z -> Godhuman C (Hold) -> Godhuman X",
+howToUse: "Pull aerial targets down with Gravity Cane Z before casting Ice V, chain Ice C + Z, extend with Kabucha Z, and finish with Godhuman.",
+kenWarning: "• Ice V will miss airborne enemies completely—never cast Ice V while jumping."
 },
 rumble_sword: {
 name: "Rumble V2 Sword Main",
@@ -219,7 +225,7 @@ trinket: "Ring of the Outlaw IV (Modifiers: Executioner + Deadeye)",
 stats: "Max Melee, Max Defense, Max Sword",
 steps: "1. Ken-Bypass Stun: Serpent Bow X -> Dark X\n2. Dark Hold: Dark C\n3. Blade Burst: Dark Blade X -> Dark Blade Z\n4. Finisher: Godhuman Z -> C (Hold) -> X",
 oneLine: "Serpent Bow X -> Dark X -> Dark C -> Dark Blade X -> Dark Blade Z -> Godhuman Z -> Godhuman C (Hold) -> Godhuman X",
-howToUse: "Open with Serpent Bow X (stuns even through Instinct), chain Dark X + C, slash with buffed Dark Blade X + Z, and finish with Godhuman.",
+howToUse: "Open with Serpent Bow X (stuns even through Instinct), chain Dark X + C, slash with Dark Blade X + Z, and finish with Godhuman.",
 kenWarning: "• Dark C's final knockback can be Ken-tricked—cancel early into Dark Blade X."
 },
 gravity_control: {
@@ -239,7 +245,7 @@ async function syncBalanceAndMetaFromWeb() {
 try {
 const [wikiRes, blogRes] = await Promise.all([
 fetch('fandom.com'),
-fetch('https://gamerrobot.com/blogs/news/the-balance-log')
+fetch('gamerrobot.com')
 ]);
 const wikiData = await wikiRes.json();
 const blogHtml = await blogRes.text();
@@ -263,19 +269,24 @@ console.log("[Auto-Sync] Network check skipped, using cached patch data.");
 syncBalanceAndMetaFromWeb();
 setInterval(syncBalanceAndMetaFromWeb, 12 * 60 * 60 * 1000);
 const commands = new Array(
-new SlashCommandBuilder().setName('combo').setDescription('Generate a unique combo + Race, Accessory & Trinket (pick at least 1)')
+new SlashCommandBuilder().setName('combo').setDescription('Generate a unique Ground/Air combo + Race, Accessory & Trinket')
 .addStringOption(o => o.setName('fighting_style').setDescription('Fighting Style').setAutocomplete(true))
 .addStringOption(o => o.setName('fruit').setDescription('Blox Fruit').setAutocomplete(true))
 .addStringOption(o => o.setName('sword').setDescription('Sword').setAutocomplete(true))
 .addStringOption(o => o.setName('gun').setDescription('Gun').setAutocomplete(true))
-.addStringOption(o => o.setName('mutation_or_skin').setDescription('Mutation or Skin').setAutocomplete(true)),
+.addStringOption(o => o.setName('mutation_or_skin').setDescription('Mutation or Skin').setAutocomplete(true))
+.addStringOption(o => o.setName('position').setDescription('Ground or Air fight (Optional)').addChoices(
+{ name: 'Ground Combo', value: 'ground' },
+{ name: 'Air Combo', value: 'air' },
+{ name: 'Air-to-Ground Slam', value: 'hybrid' }
+)),
 new SlashCommandBuilder().setName('meta').setDescription('View live auto-updated PvP meta builds')
 .addStringOption(o => o.setName('type').setDescription('Meta playstyle').setRequired(true).addChoices(
 { name: 'Portal Sword Main', value: 'portal_sword' },
 { name: 'Dough V2 One-Shot', value: 'dough_combo' },
 { name: 'Dragon / Beast Meta', value: 'dragon_transformed' },
 { name: 'Kitsune Speed Meta', value: 'kitsune_speed' },
-{ name: 'Ice V2 Air-Stun', value: 'ice_stun' },
+{ name: 'Ice V2 Ground-Stun', value: 'ice_stun' },
 { name: 'Rumble V2 Sword Main', value: 'rumble_sword' },
 { name: 'Dark V2 + Dark Blade', value: 'dark_blade' },
 { name: 'Gravity Anti-Spam', value: 'gravity_control' }
@@ -318,6 +329,7 @@ const rawFruit = interaction.options.getString('fruit');
 const rawSword = interaction.options.getString('sword');
 const rawGun = interaction.options.getString('gun');
 const rawMut = interaction.options.getString('mutation_or_skin');
+const rawPos = interaction.options.getString('position');
 if (!rawStyle && !rawFruit && !rawSword && !rawGun && !rawMut) {
 return interaction.reply({ content: '⚠️ Select at least 1 option (Fruit, Sword, Style, Gun, or Mutation/Skin)!', ephemeral: true });
 }
@@ -343,10 +355,10 @@ recRace = "Ghoul V4 / Cyborg V4";
 recAcc = "Hunter Cape / Valkyrie Helm";
 recTrinket = "Ring of Might IV (Modifiers: Executioner + Piercing)";
 }
-const comboResult = buildUniqueCombo(fruit, sword, gun, style, mut);
+const comboResult = buildUniqueCombo(fruit, sword, gun, style, mut, rawPos);
 const embed = new EmbedBuilder()
 .setColor(0x00B0F4)
-.setTitle("⚔️ Custom Build & Unique Combo")
+.setTitle("⚔️ Custom Build (" + comboResult.modeLabel + ")")
 .setFooter({ text: latestPatchNote })
 .addFields(
 { name: 'Loadout', value: "Style: " + style + (!rawStyle ? " (Auto)" : "") + "\nFruit: " + fruit + (mut && mut !== 'None' ? " [" + mut + "]" : "") + (!rawFruit ? " (Auto)" : "") + "\nSword: " + sword + (!rawSword ? " (Auto)" : "") + "\nGun: " + gun + (!rawGun ? " (Auto)" : "") },
@@ -412,8 +424,3 @@ await interaction.reply({ embeds: [embed] });
 }
 });
 client.login(TOKEN);
-
-
-
-
-      
