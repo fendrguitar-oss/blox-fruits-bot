@@ -2,9 +2,11 @@ const { Client, GatewayIntentBits, REST, Routes, SlashCommandBuilder, EmbedBuild
 const express = require('express');
 
 const app = express();
-const PORT = process.env.PORT || 3000;
 app.get('/', (req, res) => res.send('Blox Fruits Bot is Online!'));
-app.listen(PORT, () => console.log('Web server running on port ' + PORT));
+app.listen(PORT, '0.0.0.0', () => console.log('Web server running on port ' + PORT));
+
+const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+const TOKEN = process.env.TOKEN;
 
 const client = new Client({ intents: new Array(GatewayIntentBits.Guilds) });
 const TOKEN = process.env.TOKEN;
