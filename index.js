@@ -116,23 +116,41 @@ function buildUniqueCombo(fruit, sword, gun, style, mut) {
   const prefix = (mut && (mut.includes("Dragon") || mut.includes("Awakened"))) ? "[" + mut + "] " : "";
 
   if (fData.role === "utility") {
-    return "**1. Catch:** " + prefix + fData.opener + "\n**2. Sword Burst:** " + sData.mid + "\n**3. Gun Stun:** " + gData.stun + "\n**4. Finisher:** " + stData.chain;
+    return {
+      steps: "**1. Catch:** " + prefix + fData.opener + "\n**2. Sword Burst:** " + sData.mid + "\n**3. Gun Stun:** " + gData.stun + "\n**4. Finisher:** " + stData.chain,
+      oneLine: "`" + prefix + fData.opener + " -> " + sData.mid + " -> " + gData.stun + " -> " + stData.chain + "`",
+      howToUse: "Use **" + fData.opener + "** to catch the enemy off-guard, immediately burst with **" + sword + "**, stun them with **" + gun + "** so they can't flash-step out, and lock them down with **" + style + "**."
+    };
   }
   if (fData.role === "stun") {
-    return "**1. Stun Starter:** " + prefix + fData.opener + "\n**2. Pull:** " + sData.mid + "\n**3. Fruit Extend:** " + fData.mid + "\n**4. One-Shot:** " + gData.ken + " -> " + stData.chain;
+    return {
+      steps: "**1. Stun Starter:** " + prefix + fData.opener + "\n**2. Pull:** " + sData.mid + "\n**3. Fruit Extend:** " + fData.mid + "\n**4. One-Shot:** " + gData.ken + " -> " + stData.chain,
+      oneLine: "`" + prefix + fData.opener + " -> " + sData.mid + " -> " + fData.mid + " -> " + gData.ken + " -> " + stData.chain + "`",
+      howToUse: "Land **" + fData.opener + "** to freeze/stun your opponent in place, pull them closer with **" + sword + "**, break their Instinct with **" + gun + "**, and finish with **" + style + "** before stun wears off."
+    };
   }
-  return "**1. Catch:** " + sData.opener + " -> " + gData.stun + "\n**2. Fruit Unload:** " + prefix + fData.opener + " -> " + fData.mid + "\n**3. Finisher:** " + stData.chain + " -> " + fData.finisher;
+  return {
+    steps: "**1. Catch:** " + sData.opener + " -> " + gData.stun + "\n**2. Fruit Unload:** " + prefix + fData.opener + " -> " + fData.mid + "\n**3. Finisher:** " + stData.chain + " -> " + fData.finisher,
+    oneLine: "`" + sData.opener + " -> " + gData.stun + " -> " + prefix + fData.opener + " -> " + fData.mid + " -> " + stData.chain + " -> " + fData.finisher + "`",
+    howToUse: "Initiate with **" + sword + "** and **" + gun + "** to bait out their Instinct, unload **" + fruit + "'s** high-damage moves while they're stunned, and finish with **" + style + "**."
+  };
 }
+
 
 let lastMetaSync = new Date().toUTCString();
 let latestWikiPatch = "Live Blox Fruits Patch";
 
-const metaBuilds = {
+  const metaBuilds = {
   portal_sword: { name: "Portal Sword Main (Top Meta)", build: "Sanguine Art + Portal + CDK + Skull Guitar", race: "Cyborg V4 / Ghoul V4", accessory: "Pale Scarf / Hunter Cape", trinket: "Dojo Scroll / Cursed Fang", stats: "Max Melee, Defense, Sword", combo: "Portal Z -> CDK Z (Hold) -> CDK X -> Sanguine Z -> C -> X -> Skull Guitar X" },
+  dough_combo: { name: "Dough V2 One-Shot King", build: "Godhuman + Dough V2 + Spikey Trident + Kabucha", race: "Cyborg V4 / Shark V4", accessory: "Pale Scarf / Swan Glasses", trinket: "Dojo Scroll", stats: "Max Melee, Defense, Fruit", combo: "Dough V -> Dough X -> Dough C -> Spikey Trident X -> Godhuman Z -> C -> X" },
   dragon_transformed: { name: "Dragon / Beast Meta", build: "Sanguine Art + Dragon + Dragonheart + Dragonstorm", race: "Draco V4 / Shark V4", accessory: "Leviathan Shield / Dino Hood", trinket: "Draco Emblem / Volcanic Sigil", stats: "Max Melee, Defense, Fruit", combo: "Dragonheart X -> Dragon C -> Dragon X -> Sanguine Z -> C -> Dragonstorm X" },
-
-kitsune_speed: { name: "Kitsune Speed Meta", build: "Godhuman + Kitsune + Yama + Skull Guitar", race: "Mink V4 / Angel V4", accessory: "Kitsune Ribbon / Pilot Helmet", trinket: "Kitsune Shrine Charm", stats: "Max Melee, Defense, Fruit", combo: "Yama X -> Kitsune C -> X -> Z -> Godhuman Z -> C -> X" }
+  kitsune_speed: { name: "Kitsune Speed Meta", build: "Godhuman + Kitsune + Yama + Skull Guitar", race: "Mink V4 / Angel V4", accessory: "Kitsune Ribbon / Pilot Helmet", trinket: "Kitsune Shrine Charm", stats: "Max Melee, Defense, Fruit", combo: "Yama X -> Kitsune C -> X -> Z -> Godhuman Z -> C -> X" },
+  ice_stun: { name: "Ice V2 Air-Stun Meta", build: "Godhuman + Ice V2 + Gravity Cane + Skull Guitar", race: "Cyborg V4 (Best for Ice)", accessory: "Pale Scarf / Valkyrie Helm", trinket: "Cursed Fang", stats: "Max Melee, Defense, Fruit", combo: "Ice V -> Ice C -> Ice Z -> Gravity Cane Z -> Godhuman Z -> C -> X" },
+  rumble_sword: { name: "Rumble V2 Sword Main", build: "Godhuman + Rumble V2 + Shark Anchor + Kabucha", race: "Cyborg V4 / Mink V4", accessory: "Hunter Cape / Pale Scarf", trinket: "Tiki Trinket / Dojo Scroll", stats: "Max Melee, Defense, Sword", combo: "Rumble X -> Shark Anchor X -> Z -> Kabucha X -> Godhuman Z -> C -> X" },
+  dark_blade: { name: "Dark V2 + Dark Blade", build: "Godhuman + Dark V2 + Dark Blade + Serpent Bow", race: "Ghoul V4 / Cyborg V4", accessory: "Dark Coat / Hunter Cape", trinket: "Cursed Fang", stats: "Max Melee, Defense, Sword", combo: "Dark X -> Dark C -> Dark Blade X -> Z -> Godhuman Z -> C -> X" },
+  gravity_control: { name: "Gravity Anti-Spam Control", build: "Sanguine Art + Gravity + Yama + Skull Guitar", race: "Shark V4 / Draco V4", accessory: "Leviathan Shield / Pale Scarf", trinket: "Volcanic Sigil", stats: "Max Melee, Defense, Fruit", combo: "Gravity X -> Yama X -> Gravity V -> Sanguine C -> Z -> X -> Gravity C" }
 };
+
 async function syncMetaFromWeb() {
 try {
 const res = await fetch('fandom.com');
@@ -212,16 +230,21 @@ recRace = "Mink V4 / Angel V4"; recAcc = "Kitsune Ribbon / Pilot Helmet"; recTri
 } else if (rawSword && !rawFruit) {
 recRace = "Ghoul V4 / Cyborg V4"; recAcc = "Hunter Cape / Valkyrie Helm"; recTrinket = "Cursed Fang / Tiki Trinket";
 }
-const embed = new EmbedBuilder()
-.setColor(0x00B0F4)
-.setTitle("⚔️ Custom Build & Unique Combo")
-.addFields(
-{ name: 'Loadout', value: "Style: " + style + (!rawStyle ? " (Auto)" : "") + "\nFruit: " + fruit + (mut && mut !== 'None' ? " [" + mut + "]" : "") + (!rawFruit ? " (Auto)" : "") + "\nSword: " + sword + (!rawSword ? " (Auto)" : "") + "\nGun: " + gun + (!rawGun ? " (Auto)" : "") },
-{ name: 'Unique Combo Sequence', value: buildUniqueCombo(fruit, sword, gun, style, mut) },
-{ name: '🧬 Recommended Race', value: recRace, inline: true },
-{ name: '🧣 Recommended Accessory', value: recAcc, inline: true },
-{ name: '🧿 Recommended Trinket', value: recTrinket, inline: true }
-);
+    const comboResult = buildUniqueCombo(fruit, sword, gun, style, mut);
+
+    const embed = new EmbedBuilder()
+      .setColor(0x00B0F4)
+      .setTitle("⚔️ Custom Build & Unique Combo")
+      .addFields(
+        { name: 'Loadout', value: "**Style:** " + style + (!rawStyle ? " *(Auto)*" : "") + "\n**Fruit:** " + fruit + (mut && mut !== 'None' ? " [" + mut + "]" : "") + (!rawFruit ? " *(Auto)*" : "") + "\n**Sword:** " + sword + (!rawSword ? " *(Auto)*" : "") + "\n**Gun:** " + gun + (!rawGun ? " *(Auto)*" : "") },
+        { name: 'Step-by-Step Sequence', value: comboResult.steps },
+        { name: '⚡ Full Combo (One-Line)', value: comboResult.oneLine },
+        { name: '📖 How to Execute', value: comboResult.howToUse },
+        { name: '🧬 Recommended Race', value: recRace, inline: true },
+        { name: '🧣 Recommended Accessory', value: recAcc, inline: true },
+        { name: '🧿 Recommended Trinket', value: recTrinket, inline: true }
+      );
+
 await interaction.reply({ embeds: [embed] });
 }
 else if (interaction.commandName === 'meta') {
