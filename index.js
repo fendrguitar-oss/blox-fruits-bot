@@ -11,7 +11,7 @@ app.listen(PORT, () => console.log(`Web server running on port ${PORT}`));
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 const TOKEN = process.env.TOKEN;
 
-// --- META & COMBO DATABASE (Edit this file on GitHub anytime to update meta!) ---
+// --- META & COMBO DATABASE ---
 const metaBuilds = {
   portal_sword: {
     name: "Portal Sword Main (Meta)",
@@ -147,7 +147,7 @@ client.on('interactionCreate', async interaction => {
         { name: 'Build', value: data.build },
         { name: 'Recommended Race', value: data.race },
         { name: 'Stats', value: data.stats },
-        { name: 'One-Shot Combo', value: `\`\${data.combo}\`` }
+        { name: 'One-Shot Combo', value: `\`${data.combo}\`` }
       );
 
     await interaction.reply({ embeds: [embed] });
@@ -178,4 +178,9 @@ client.on('interactionCreate', async interaction => {
     const embed = new EmbedBuilder()
       .setColor(0xFF0055)
       .setTitle('👁️ Common Meta Ken-Breakers')
-      .setDescription("Use these moves to break your opponent's Instinct mid-combo:\n\n" +
+      .setDescription("Use these moves to break your opponent's Instinct mid-combo:\n\n• **Sanguine Art:** Z (direct hit), C (explosion)\n• **Godhuman:** C (held), X\n• **CDK:** Z (held), X\n• **Yama:** Z\n• **Skull Guitar:** X, Z");
+    await interaction.reply({ embeds: [embed] });
+  }
+});
+
+client.login(TOKEN);
