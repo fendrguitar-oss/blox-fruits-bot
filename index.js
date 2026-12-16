@@ -866,9 +866,23 @@ const commands = [
 
       {name:'60 seconds',value:60},{name:'90 seconds',value:90},{name:'120 seconds',value:120})),
 
-  new SlashCommandBuilder().setName('counterbuild').setDescription('Predict and counter the opponent’s entire build')
+  new SlashCommandBuilder().setName('counterbuild').setDescription('Analyse the opponent’s full build and create your full counter-build')
 
-    .addStringOption(o=>o.setName('opponent_build').setDescription('Enter fruit, style, sword, gun, race, accessory and stats').setRequired(true).setMaxLength(500).setAutocomplete(true)),
+    .addStringOption(o=>o.setName('opponent_fruit').setDescription('Opponent fruit').setRequired(true).setAutocomplete(true))
+
+    .addStringOption(o=>o.setName('opponent_style').setDescription('Opponent fighting style').setAutocomplete(true))
+
+    .addStringOption(o=>o.setName('opponent_sword').setDescription('Opponent sword').setAutocomplete(true))
+
+    .addStringOption(o=>o.setName('opponent_gun').setDescription('Opponent gun').setAutocomplete(true))
+
+    .addStringOption(o=>o.setName('opponent_race').setDescription('Opponent race').addChoices(...ITEMS.races.map(x=>({name:x,value:x.toLowerCase()}))))
+
+    .addStringOption(o=>o.setName('opponent_race_stage').setDescription('Opponent race stage').addChoices({name:'V1',value:'v1'},{name:'V2',value:'v2'},{name:'V3',value:'v3'},{name:'V4',value:'v4'}))
+
+    .addStringOption(o=>o.setName('opponent_accessory').setDescription('Opponent accessory').setAutocomplete(true))
+
+    .addStringOption(o=>o.setName('opponent_stats').setDescription('Opponent stat split (e.g. Melee 2550 / Defense 2550 / Sword 2550)').setMaxLength(150)),
 
 ].map(c=>c.toJSON());
 
@@ -924,7 +938,15 @@ client.on(Events.InteractionCreate, async interaction => {
 
       if (focused.name === 'mutation_or_skin') source = ITEMS.mutations;
 
-      if (focused.name === 'opponent_build') source = [...ITEMS.fruits,...ITEMS.swords,...ITEMS.guns,...ITEMS.styles,...ITEMS.races,...ITEMS.accessories];
+      if (focused.name === 'opponent_fruit') source = ITEMS.fruits;
+
+      if (focused.name === 'opponent_style') source = ITEMS.styles;
+
+      if (focused.name === 'opponent_sword') source = ITEMS.swords;
+
+      if (focused.name === 'opponent_gun') source = ITEMS.guns;
+
+      if (focused.name === 'opponent_accessory') source = ITEMS.accessories;
 
       const q = norm(focused.value);
 
@@ -1346,89 +1368,345 @@ client.on(Events.InteractionCreate, async interaction => {
 
     if (command === 'counterbuild') {
 
-      const raw=interaction.options.getString('opponent_build');
+      const fruitRaw = interaction.options.getString('opponent_fruit');
 
-      const tokens=raw.split(/[,;+|\n]+/).map(x=>x.trim()).filter(Boolean);
+      const styleRaw = interaction.options.getString('opponent_style');
 
-      const parsed=tokens.map(resolveAcross).filter(Boolean);
+      const swordRaw = interaction.options.getString('opponent_sword');
 
-      const raceInput=tokens.some(x=>ITEMS.races.some(r=>norm(r)===norm(x))||/cyborg.*v3|energy core/i.test(x));
+      const gunRaw = interaction.options.getString('opponent_gun');
 
-      const accessoryInput=tokens.some(x=>ITEMS.accessories.some(a=>norm(a)===norm(x)));
+      const fruit = resolveItem(fruitRaw, ITEMS.fruits);
 
-      if(!parsed.length&&!raceInput&&!accessoryInput) return interaction.reply({content:'I could not recognize that build. Enter the opponent’s fruit, fighting style, sword, gun, race, accessory and stats, separated by commas.',ephemeral:true});
+      const style = resolveItem(styleRaw, ITEMS.styles);
 
-      const item=cat=>parsed.find(x=>x.category===cat)?.item||'Not supplied';
+      const sword = resolveItem(swordRaw, ITEMS.swords);
 
-      const fruit=item('fruits'), style=item('styles'), sword=item('swords'), gun=item('guns');
+      const gun = resolveItem(gunRaw, ITEMS.guns);
 
-      const race=tokens.find(x=>ITEMS.races.some(r=>norm(r)===norm(x))||/cyborg.*v3|energy core/i.test(x))||'Not supplied';
+      if (!fruit) return interaction.reply({content:'Choose a valid opponent fruit from the autocomplete list.',ephemeral:true});
 
-      const accessory=tokens.find(x=>ITEMS.accessories.some(a=>norm(a)===norm(x)))||'Not supplied';
+ 
 
-      const stats=(raw.match(/(?:melee|defense|sword|blox\s*fruit|fruit|gun)[^,;]*/i)||[])[0]||'Not supplied';
+      const race = interaction.options.getString('opponent_race') || 'Not supplied';
 
-      const n=norm(raw), has=(...v)=>v.some(x=>n.includes(norm(x)));
+      const raceStage = interaction.options.getString('opponent_race_stage') || 'Not supplied';
 
-      const rules=[];
+      const accessory = interaction.options.getString('opponent_accessory') || 'Not supplied';
 
-      if(fruit==='Lightning') rules.push('**True counter: Rubber vs Lightning/Rumble fruit.** Rubber Body makes ordinary Lightning/Rumble fruit attacks ineffective. Exceptions matter: Lightning Z can still stun, and Electric Claw plus Pole (both forms) can still damage Rubber.');
+      const stats = interaction.options.getString('opponent_stats') || 'Not supplied';
 
-      if(fruit==='Rubber') rules.push('**Against Rubber:** do not rely on Lightning/Rumble fruit attacks, ordinary guns or basic Electric style. Use non-electric fruit pressure; Electric Claw and Pole are notable exceptions to Rubber Body.');
+      const opponentItems = [fruit, style, sword, gun].filter(Boolean);
 
-      if(fruit==='Blade') rules.push('**True counter: Blade fruit vs sword damage.** Blade Body makes the user immune to sword attacks. Do not make sword damage your main win condition; use fruit, fighting style and/or gun pressure.');
+      const opponentNames = opponentItems.join(' ');
 
-      if(sword!=='Not supplied') rules.push('**Counter option: Blade fruit vs sword users.** Blade Body is a defensive answer to sword damage, but does not counter the opponent’s fruit, style or gun.');
+      const opponentHay = norm(`${opponentNames} ${race} ${raceStage} ${accessory} ${stats}`);
 
-      if(/cyborg/.test(n)&&/v3|energycore/.test(n)) rules.push('**Cyborg V3 Energy Core:** expect a close-range lightning field, damage ticks, defense while active and Instinct disruption. Bait activation, leave the short radius, then punish recovery; do not stand beside the user and trade.');
+      const has = (...xs) => xs.some(x => opponentHay.includes(norm(x)));
 
-      if(fruit==='Buddha') rules.push('**Against Buddha:** avoid prolonged close-range trades. Use range, mobility and confirmed control to punish predictable approaches; no single fruit is claimed as a guaranteed hard counter.');
+ 
 
-      const predicted=[];
+      // Predict a likely game plan from each populated slot, rather than pretending
 
-      if(gun!=='Not supplied'&&MOVE_DATA.guns[gun]?.stun) predicted.push(MOVE_DATA.guns[gun].stun);
+      // the bot knows the opponent's exact inputs or execution.
 
-      if(sword!=='Not supplied'&&MOVE_DATA.swords[sword]?.opener) predicted.push(MOVE_DATA.swords[sword].opener);
+      const predictionParts = [];
 
-      if(fruit!=='Not supplied'&&MOVE_DATA.fruits[fruit]) predicted.push(MOVE_DATA.fruits[fruit].ground||MOVE_DATA.fruits[fruit].air||MOVE_DATA.fruits[fruit].slam);
+      if (gun && MOVE_DATA.guns[gun]?.stun) predictionParts.push(`Gun check: ${MOVE_DATA.guns[gun].stun}`);
 
-      if(style!=='Not supplied'&&MOVE_DATA.styles[style]?.chain) predicted.push(MOVE_DATA.styles[style].chain);
+      if (sword && MOVE_DATA.swords[sword]?.opener) predictionParts.push(`Sword catch / pressure: ${MOVE_DATA.swords[sword].opener}`);
 
-      const prediction=predicted.length?predicted.slice(0,3).join(' → '):'No exact move route is stored for this combination. Expect a confirmed catch/stun followed by their strongest fruit or weapon conversion; exact sequence is not verified.';
+      if (fruit && MOVE_DATA.fruits[fruit]) {
 
-      let c={fruit:'Ice',style:'Godhuman',sword:'Spikey Trident',gun:'Kabucha',race:'Shark',accessory:'Pale Scarf',line:'Kabucha Z (confirm) → Spikey Trident X (pull) → Ice V (ground) → Godhuman follow-up',why:'General control counter: confirm at range, pull into grounded control, then convert.'};
+        const route = MOVE_DATA.fruits[fruit].ground || MOVE_DATA.fruits[fruit].air || MOVE_DATA.fruits[fruit].slam;
 
-      if(fruit==='Lightning') c={fruit:'Rubber',style:'Godhuman',sword:'Spikey Trident',gun:'Kabucha',race:'Rabbit',accessory:'Hunter Cape',line:'Use Rubber Body to blunt ordinary Lightning fruit attacks → bait Lightning Z / mobility → Spikey Trident X on a confirmed opening → Godhuman conversion',why:'Rubber is the genuine fruit counter to ordinary Lightning/Rumble fruit attacks; remember the Electric Claw, Pole and Lightning Z exceptions.'};
+        if (route) predictionParts.push(`Fruit conversion: ${route}`);
 
-      else if(fruit==='Rubber') c={fruit:'Ice',style:'Electric Claw',sword:'Pole (2nd Form)',gun:'Skull Guitar',race:'Rabbit',accessory:'Hunter Cape',line:'Skull Guitar X (confirm) → Ice ground control → Electric Claw conversion; Pole V2 only on a confirmed catch',why:'Avoid Lightning and ordinary gun/basic Electric pressure into Rubber; Electric Claw and Pole are exceptions.'};
+      }
 
-      else if(fruit==='Blade') c={fruit:'Ice',style:'Godhuman',sword:'Do not rely on sword damage',gun:'Kabucha',race:'Rabbit',accessory:'Pale Scarf',line:'Kabucha Z (confirm) → Ice V (ground) → Godhuman chain; keep sword damage out of the win condition',why:'Blade Body blocks sword damage, so the suggested counter route uses fruit, gun and fighting style.'};
+      if (style && MOVE_DATA.styles[style]?.chain) predictionParts.push(`Fighting-style extension: ${MOVE_DATA.styles[style].chain}`);
 
-      else if(fruit==='Portal') c={fruit:'Ice',style:'Godhuman',sword:'Gravity Cane',gun:'Kabucha',race:'Cyborg',accessory:'Pale Scarf',line:'Kabucha Z (check) → Gravity Cane Z (pull) → Ice V (ground) → Godhuman conversion',why:'Ranged checking and grounded control can punish predictable Portal entries; do not chase blindly through portals.'};
+      if (race.toLowerCase() === 'cyborg' && raceStage === 'v3') {
 
-      else if(fruit==='Dough') c={fruit:'Ice',style:'Sharkman Karate',sword:'Spikey Trident',gun:'Skull Guitar',race:'Shark',accessory:'Swan Glasses',line:'Skull Guitar X (stun) → Spikey Trident X (pull) → Ice ground confirm → Sharkman follow-up',why:'A defensive control setup intended to interrupt Dough extensions after a confirmed catch.'};
+        predictionParts.push('Cyborg V3 Energy Core: likely close-range Energy Core activation for area damage and Instinct pressure during an engage.');
 
-      else if(['Kitsune','Tiger','Dragon','Yeti'].includes(fruit)) c={fruit:'Ice',style:'Godhuman',sword:'Shark Anchor',gun:'Kabucha',race:'Shark',accessory:'Leviathan Shield',line:'Kabucha Z (check) → Shark Anchor X (confirm) → Ice ground control → Godhuman conversion',why:'Defensive grounded-control answer to a high-mobility burst build; do not trade into its strongest burst.'};
+      }
 
-      const summary=`Fruit: **${fruit}**\nStyle: **${style}**\nSword: **${sword}**\nGun: **${gun}**\nRace: **${race}**\nAccessory: **${accessory}**\nStats: **${stats}**`;
+      if (race.toLowerCase() === 'draco' && raceStage === 'v3') predictionParts.push('Draco V3: expect race-skill pressure layered into a close-range engage.');
+
+      const prediction = predictionParts.length
+
+        ? predictionParts.join('\n')
+
+        : 'The bot has no move route stored for the remaining slots. Expect the opponent to open with their most reliable catch, then convert with their fruit; exact move order cannot be inferred from a build alone.';
+
+ 
+
+      const trueCounters = [];
+
+      if (fruit === 'Lightning') trueCounters.push('**Rubber is the genuine fruit matchup counter to Lightning/Rumble fruit attacks:** Rubber Body nullifies ordinary Lightning/Rumble fruit damage. Do not overstate this as total immunity—Lightning Z can still stun, and Electric Claw plus Pole (both forms) are exceptions that can still hurt Rubber.');
+
+      if (fruit === 'Rubber') trueCounters.push('**Do not choose Lightning as your main damage source into Rubber.** Rubber Body blocks ordinary Lightning/Rumble fruit attacks; Electric Claw and Pole are exceptions, so they can still be used as parts of a wider setup.');
+
+      if (fruit === 'Blade') trueCounters.push('**Blade is the true sword-damage counter:** its passive makes the user immune to sword attacks. Do not build your win condition around sword damage; prioritize fruit, fighting style and gun damage.');
+
+      if (sword) trueCounters.push(`Opponent has **${sword}** equipped. ${fruit === 'Blade' ? 'Blade Body directly answers the sword-damage slot.' : 'A sword alone does not prove the opponent is sword-main; check their stats before choosing a hard counter.'}`);
+
+      if (fruit === 'Buddha') trueCounters.push('**Buddha matchup:** avoid extended melee trades and predictable close-range approaches. Use mobility, spacing and confirmed control; there is no universal guaranteed fruit counter.');
+
+      if (fruit === 'Portal') trueCounters.push('**Portal matchup:** do not chase through portals or waste cooldowns on travel. Hold space, cover likely re-entry points and punish the actual engage.');
+
+      if (fruit === 'Dough') trueCounters.push('**Dough matchup:** respect its catch/ground-control threat. Keep an escape option and punish a missed grab or long recovery instead of trading into its opener.');
+
+      if (fruit === 'Kitsune' || fruit === 'Tiger' || fruit === 'Dragon' || fruit === 'Yeti') trueCounters.push('**High-mobility / burst matchup:** avoid trading into the opponent’s burst window. Use a defensive race or mobility, force a whiff, then confirm control before extending.');
+
+      if (race.toLowerCase() === 'cyborg' && raceStage === 'v3') trueCounters.push('**Against Cyborg V3 Energy Core:** do not stand beside the opponent while the core is active. Disengage beyond its close-range field, bait the activation, then re-enter after its pressure window.');
+
+ 
+
+      // Read the opponent's other slots too: fruit is only one part of the matchup.
+
+      const slotNotes = [];
+
+      if (style) {
+
+        if (['Sanguine Art','Godhuman','Electric Claw','Sharkman Karate','Dragon Talon','Death Step','Superhuman'].includes(style)) {
+
+          slotNotes.push(`**Fighting style (${style}):** expect close-range conversion after a catch. Keep spacing, avoid trading through the full chain, and punish a whiff or recovery.`);
+
+        } else {
+
+          slotNotes.push(`**Fighting style (${style}):** include its range and cooldowns in your spacing; the exact combo depends on which move they open with.`);
+
+        }
+
+      }
+
+      if (sword) {
+
+        slotNotes.push(`**Sword (${sword}):** respect its listed catch/pressure route${MOVE_DATA.swords[sword]?.opener ? ` (${MOVE_DATA.swords[sword].opener})` : ''}. Do not assume the opponent is sword-main unless their stats support it.`);
+
+      }
+
+      if (gun) {
+
+        slotNotes.push(`**Gun (${gun}):** ${MOVE_DATA.guns[gun]?.stun ? `watch for ${MOVE_DATA.guns[gun].stun} as a possible confirm` : 'watch for ranged checks and bait the shot before committing'}.`);
+
+      }
+
+      if (race !== 'Not supplied') {
+
+        slotNotes.push(`**Race (${race} ${raceStage !== 'Not supplied' ? raceStage.toUpperCase() : ''}):** account for its active ability and defensive/mobility value; do not assume race alone determines their combo.`);
+
+      }
+
+      if (accessory !== 'Not supplied') {
+
+        slotNotes.push(`**Accessory (${accessory}):** include its likely stat/utility effect when judging range and damage, but verify the exact modifier in-game.`);
+
+      }
+
+      if (stats !== 'Not supplied') {
+
+        slotNotes.push(`**Stats:** ${stats}. Use this to identify their actual damage main; do not mistake an equipped weapon for their main damage stat.`);
+
+      }
+
+ 
+
+      // Full counter-build: each slot has a role and changes when a known hard
+
+      // matchup rule or a clear opponent damage-main clue is present.
+
+      let counter = {
+
+        fruit: 'Ice',
+
+        style: 'Godhuman',
+
+        sword: 'Spikey Trident',
+
+        gun: 'Kabucha',
+
+        race: 'Rabbit',
+
+        accessory: 'Pale Scarf',
+
+        reason: 'Balanced control setup: Ice offers grounded control, Spikey Trident helps convert confirmed catches, Kabucha checks approaches, Godhuman provides close-range conversion, and Rabbit supports repositioning.'
+
+      };
+
+      const opponentIsSwordMain = /(?:^|[^a-z])sword(?:[^a-z]|$)/i.test(stats) && /(?:sword\s*[:=]?\s*(?:2[0-9]{3}|max)|sword\s*main)/i.test(stats);
+
+      if (opponentIsSwordMain && fruit !== 'Blade') {
+
+        counter = {
+
+          fruit:'Blade', style:'Godhuman', sword:'Spikey Trident', gun:'Kabucha',
+
+          race:'Rabbit', accessory:'Pale Scarf',
+
+          reason:'The opponent stats identify Sword as their main damage source. Blade Body is the genuine defensive answer to sword damage; keep your own damage split across fighting style, fruit utility and gun pressure, and use the sword slot for control rather than relying on sword damage.'
+
+        };
+
+      } else if (fruit === 'Lightning') {
+
+        counter = {
+
+          fruit:'Rubber', style:'Godhuman', sword:'Spikey Trident', gun:'Kabucha',
+
+          race:'Rabbit', accessory:'Hunter Cape',
+
+          reason:'Rubber is the actual fruit counter to ordinary Lightning/Rumble fruit attacks. The remaining slots add mobility, a confirmed pull, ranged checking and a reliable fighting-style conversion. Watch for Lightning Z, Electric Claw and Pole exceptions.'
+
+        };
+
+      } else if (fruit === 'Rubber') {
+
+        counter = {
+
+          fruit:'Ice', style:'Electric Claw', sword:'Pole (2nd Form)', gun:'Skull Guitar',
+
+          race:'Rabbit', accessory:'Pale Scarf',
+
+          reason:'Avoid Lightning fruit damage into Rubber. Ice supplies control; Electric Claw and Pole are notable exceptions to Rubber Body, while Skull Guitar can provide a check. Confirm each hit—none is an automatic combo.'
+
+        };
+
+      } else if (fruit === 'Blade' || (sword && /sword/i.test(stats))) {
+
+        counter = {
+
+          fruit:'Ice', style:'Godhuman', sword:'Spikey Trident', gun:'Kabucha',
+
+          race:'Rabbit', accessory:'Pale Scarf',
+
+          reason:'The opponent’s Blade Body makes sword damage a poor win condition for them, not a reason for you to copy their sword. This setup keeps your own damage spread across fruit, style and gun while retaining a sword for control utility.'
+
+        };
+
+      } else if (fruit === 'Portal') {
+
+        counter = {
+
+          fruit:'Ice', style:'Godhuman', sword:'Gravity Cane', gun:'Kabucha',
+
+          race:'Rabbit', accessory:'Pale Scarf',
+
+          reason:'Ice and Gravity Cane give grounded control after a confirmed catch; Kabucha checks an approach and Rabbit helps you reposition. Do not chase Portal movement blindly.'
+
+        };
+
+      } else if (fruit === 'Dough') {
+
+        counter = {
+
+          fruit:'Ice', style:'Sharkman Karate', sword:'Spikey Trident', gun:'Skull Guitar',
+
+          race:'Shark', accessory:'Swan Glasses',
+
+          reason:'A defensive control build intended to interrupt Dough extensions, survive burst and punish a missed catch. Keep Shark defensive value for the opponent’s engage.'
+
+        };
+
+      } else if (['Kitsune','Tiger','Dragon','Yeti'].includes(fruit)) {
+
+        counter = {
+
+          fruit:'Ice', style:'Godhuman', sword:'Shark Anchor', gun:'Kabucha',
+
+          race:'Shark', accessory:'Leviathan Shield',
+
+          reason:'A defensive, control-oriented answer to a burst/mobility loadout: Shark and Leviathan Shield improve survivability, while Ice and Shark Anchor help create a punish window.'
+
+        };
+
+      } else if (fruit === 'Buddha') {
+
+        counter = {
+
+          fruit:'Magma', style:'Godhuman', sword:'Spikey Trident', gun:'Kabucha',
+
+          race:'Rabbit', accessory:'Pale Scarf',
+
+          reason:'Magma provides area pressure while Rabbit helps avoid prolonged close-range trades. Spikey Trident and Kabucha are for confirmed checks, not blind spam.'
+
+        };
+
+      }
+
+ 
+
+      const opponentSummary = [
+
+        `Fruit: **${fruit}**`,
+
+        `Fighting style: **${style || 'Not supplied'}**`,
+
+        `Sword: **${sword || 'Not supplied'}**`,
+
+        `Gun: **${gun || 'Not supplied'}**`,
+
+        `Race: **${race} ${raceStage !== 'Not supplied' ? raceStage.toUpperCase() : ''}**`,
+
+        `Accessory: **${accessory}**`,
+
+        `Stats: **${stats}**`
+
+      ].join('\n');
+
+ 
+
+      const counterSummary = [
+
+        `Fruit: **${counter.fruit}**`,
+
+        `Fighting style: **${counter.style}**`,
+
+        `Sword: **${counter.sword}**`,
+
+        `Gun: **${counter.gun}**`,
+
+        `Race: **${counter.race}**`,
+
+        `Accessory: **${counter.accessory}**`
+
+      ].join('\n');
+
+ 
+
+      const responsePlan = [
+
+        '1. Do not start by throwing every move. Bait the opponent’s opener and keep an escape route.',
+
+        `2. Use **${counter.gun}** or **${counter.sword}** only to confirm a catch; do not fire into their mobility.`,
+
+        `3. Convert with **${counter.fruit}** control, then **${counter.style}** only while the hit is confirmed.`,
+
+        '4. Reset neutral if the opponent escapes. Change the plan if their stats show a different main damage source.'
+
+      ].join('\n');
+
+ 
 
       return interaction.reply({embeds:[embed('🛡️ Full-build counter analysis',0x16a085,[
 
-        {name:'Opponent’s full build — parsed',value:summary},
+        {name:'Opponent’s complete build',value:opponentSummary},
 
-        {name:'Predicted opponent combo / game plan',value:codeLine(prediction)},
+        {name:'Predicted combo / likely game plan',value:codeLine(prediction)},
 
-        {name:'True fruit and matchup counters',value:rules.join('\n\n')||'No specific hard-counter rule matched. The recommendation is a tactical answer based on range, control and matchup coverage—not a guaranteed fruit counter.'},
+        {name:'True fruit counters and matchup mechanics',value:trueCounters.join('\n\n') || 'No specific hard-counter rule matched. This is a tactical matchup analysis, not a guaranteed counter.'},
 
-        {name:'Your recommended counter-build',value:`Fruit: **${c.fruit}**\nFighting style: **${c.style}**\nSword: **${c.sword}**\nGun: **${c.gun}**\nRace: **${c.race}**\nAccessory: **${c.accessory}**`},
+        {name:'How each opponent slot changes the matchup',value:slotNotes.join('\n\n') || 'Only the opponent fruit was supplied; add their other slots and stats for a more complete read.'},
 
-        {name:'Counter combo — only useful pieces',value:codeLine(c.line)},
+        {name:'Your complete recommended counter-build',value:counterSummary},
 
-        {name:'Why it can work',value:c.why},
+        {name:'Why each slot was selected',value:counter.reason},
 
-        {name:'Matchup plan',value:'Bait their main catch or mobility cooldown, respect their effective range, and only extend after a confirmed hit. Do not force every equipped item into one combo; save unused tools for neutral, escape or another opening.'},
+        {name:'How to use the counter-build',value:responsePlan},
 
-        {name:'Accuracy note',value:'Predicted routes use only move data stored in this bot. It cannot simulate hitboxes, damage, latency or player execution; treat unlisted routes as tactical predictions, not verified combos.'}
+        {name:'Important limitations',value:'The prediction is inferred from equipped items and the bot’s stored move routes; it is not the opponent’s actual combo. Matchups, balance, hitboxes and move behavior can change between patches. Check the opponent’s stats and adapt before treating a recommendation as definitive.'}
 
       ])]});
 
