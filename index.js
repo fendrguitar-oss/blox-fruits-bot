@@ -1,4 +1,3 @@
-
 /**
 
  * Blox Fruits PvP Discord Bot — discord.js v14
