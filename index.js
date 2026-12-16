@@ -1,3 +1,4 @@
+
 /**
 
  * Blox Fruits PvP Discord Bot — discord.js v14
@@ -142,7 +143,7 @@ const ITEMS = {
 
     'Pale Scarf','Hunter Cape','Swan Glasses','Valkyrie Helm','Leviathan Shield',
 
-    'Dino Hood','Kitsune Ribbon','Pilot Helmet','Dark Coat','Feathered Visage'
+    'Dino Hood','Kitsune Ribbon','Pilot Helmet','Dark Coat','Feathered Visage','None'
 
   ],
 
@@ -526,7 +527,9 @@ function makeCombo(selected, position, rank, playstyle) {
 
   const mode = position || 'hybrid';
 
-  const synergy = SYNERGIES.find(s => s.items.every(x => names.includes(x)));
+  const matching = SYNERGIES.filter(s => s.items.every(x => names.includes(x))).sort((x,y)=>y.items.length-x.items.length);
+
+  const synergy = matching[0] || null;
 
   const chunks = [];
 
@@ -534,87 +537,63 @@ function makeCombo(selected, position, rank, playstyle) {
 
   else {
 
+    const fruitRoute = fruit && MOVE_DATA.fruits[fruit]?.[mode === 'air' ? 'air' : mode === 'ground' ? 'ground' : 'slam'];
+
+    const swordRoute = sword && (MOVE_DATA.swords[sword]?.opener || MOVE_DATA.swords[sword]?.mid);
+
+    const gunRoute = gun && MOVE_DATA.guns[gun]?.stun;
+
+    const styleRoute = style && MOVE_DATA.styles[style]?.chain;
+
+    const opener = gunRoute || swordRoute || (fruit && MOVE_DATA.fruits[fruit]?.role === 'stun' ? fruitRoute : null);
+
+    const extension = fruitRoute && fruitRoute !== opener ? fruitRoute : (swordRoute && swordRoute !== opener ? swordRoute : null);
+
+    const finisher = styleRoute && styleRoute !== opener && styleRoute !== extension ? styleRoute : null;
+
     if (playstyle === 'Skilled') {
 
-      if (gun) chunks.push(MOVE_DATA.guns[gun]?.stun || `${gun} precision check`);
+      if (swordRoute) chunks.push(swordRoute);
 
-      if (sword) chunks.push(MOVE_DATA.swords[sword]?.opener || `${sword} confirmed opener`);
-
-      if (fruit) chunks.push((MOVE_DATA.fruits[fruit]?.[mode === 'air' ? 'air' : mode === 'ground' ? 'ground' : 'slam']) || `${fruit} confirmed follow-up`);
-
-      if (style) chunks.push(MOVE_DATA.styles[style]?.chain || `${style} precision finisher`);
+      if (extension || fruitRoute) chunks.push(extension || fruitRoute);
 
     } else if (playstyle === 'Spammy / No-Skill') {
 
-      if (fruit && MOVE_DATA.fruits[fruit]?.[mode === 'air' ? 'air' : mode === 'ground' ? 'ground' : 'slam']) chunks.push(MOVE_DATA.fruits[fruit][mode === 'air' ? 'air' : mode === 'ground' ? 'ground' : 'slam']);
+      if (fruitRoute) chunks.push(fruitRoute);
 
-      if (style && MOVE_DATA.styles[style]?.chain) chunks.push(MOVE_DATA.styles[style].chain);
-
-      if (sword && MOVE_DATA.swords[sword]?.mid) chunks.push(MOVE_DATA.swords[sword].mid);
-
-      if (gun && MOVE_DATA.guns[gun]?.stun) chunks.push(MOVE_DATA.guns[gun].stun);
+      if (styleRoute && chunks.length < 2) chunks.push(styleRoute);
 
     } else {
 
-      if (sword && MOVE_DATA.swords[sword]?.opener) chunks.push(MOVE_DATA.swords[sword].opener);
+      if (opener) chunks.push(opener);
 
-      if (gun && MOVE_DATA.guns[gun]?.stun) chunks.push(MOVE_DATA.guns[gun].stun);
+      if (extension) chunks.push(extension);
 
-      if (fruit && MOVE_DATA.fruits[fruit]?.[mode === 'air' ? 'air' : mode === 'ground' ? 'ground' : 'slam']) chunks.push(MOVE_DATA.fruits[fruit][mode === 'air' ? 'air' : mode === 'ground' ? 'ground' : 'slam']);
+      if (finisher && chunks.length < 3) chunks.push(finisher);
 
-      if (style && MOVE_DATA.styles[style]?.chain) chunks.push(MOVE_DATA.styles[style].chain);
+      if (!chunks.length && fruitRoute) chunks.push(fruitRoute);
 
     }
 
   }
 
-  // If only two items were supplied, use only those two. No invisible/default loadout slots.
-
   const line = chunks.join(' → ') || 'No verified move route is stored for these selections yet. The bot will not invent move names.';
 
   const modeLabel = mode === 'air' ? 'Air PvP' : mode === 'ground' ? 'Ground PvP' : 'Air-to-Ground Slam';
 
-  const warnings = [
-
-    fruit && MOVE_DATA.fruits[fruit]?.ken,
-
-    sword && MOVE_DATA.swords[sword]?.ken,
-
-    gun && MOVE_DATA.guns[gun]?.ken,
-
-    style && MOVE_DATA.styles[style]?.ken
-
-  ].filter(Boolean);
+  const warnings = [fruit && MOVE_DATA.fruits[fruit]?.ken,sword && MOVE_DATA.swords[sword]?.ken,gun && MOVE_DATA.guns[gun]?.ken,style && MOVE_DATA.styles[style]?.ken].filter(Boolean);
 
   const rankInfo = rankStyle(rank);
 
-  const complexity = rank === 'Beginner'
+  const complexity = rank === 'Beginner' ? 'Use the first two confirmed stages, then disengage if the target escapes.' : rank === 'Pro' ? 'Bait a dodge or movement option, confirm the opener, and only extend while the hit is secured.' : 'Practice the opener and conversion separately; consistency matters more than adding extra moves.';
 
-    ? 'Keep it to the first two confirmed moves, then disengage if the target escapes.'
+  const styleTip = playstyle === 'Skilled' ? 'Precision route: use the narrowest reliable catch and avoid unnecessary moves.' : playstyle === 'Spammy / No-Skill' ? 'Pressure route: prioritize repeatable pressure and save a cooldown for the next opening.' : 'Meta route: use only the pieces with the best synergy. Unused equipped items remain utility or matchup options.';
 
-    : rank === 'Pro'
-
-      ? 'Use a feint or movement bait before the opener; convert only on hit-confirm and save one mobility option.'
-
-      : 'Practice the full route in parts; prioritize a reliable opener over raw damage.';
-
-  const styleTip = playstyle === 'Skilled'
-
-    ? 'Precision route: bait a dodge, land the narrow stun/catch, then execute the shortest confirmed chain.'
-
-    : playstyle === 'Spammy / No-Skill'
-
-      ? 'Pressure route: favor available AoE, mobility and repeatable low-commitment moves; avoid wasting every cooldown at once.'
-
-      : 'Balanced route: use one reliable catch, one extension, then your strongest safe finisher.';
-
-  return {modeLabel, line, rankInfo, steps:chunks.length ? `1. Engage: ${chunks[0]}\n2. Extend: ${chunks.slice(1).join(' → ') || 'Use a confirmed follow-up from your loadout.'}\n3. Confirm and disengage if the hit is lost.` : 'No verified step-by-step route is stored for this combination. Check the move database before practicing it.',
-
-    notes:[synergy?.why, complexity, styleTip].filter(Boolean).join('\n\n'),
-
-    ken:warnings.join('\n') || 'No item-specific warning is in the curated move table; test the route against Instinct in-game.'};
+  return {modeLabel,line,rankInfo,steps:chunks.length ? `1. Opener / catch: ${chunks[0]}\n2. Best conversion: ${chunks.slice(1).join(' → ') || 'Continue only with a confirmed follow-up.'}\n3. Stop the route if the opponent escapes; do not force a dropped combo.` : 'No verified step-by-step route is stored for this combination. Check the move database before practicing it.',notes:[synergy?.why,complexity,styleTip].filter(Boolean).join('\n\n'),ken:warnings.join('\n') || 'No item-specific warning is stored; test the route against Instinct in-game.'};
 
 }
+
+ 
 
 function embed(title, color, fields = []) {
 
@@ -660,19 +639,77 @@ function scoreBuild(textValue) {
 
  
 
+function scoreCombo(comboText, buildText, opponentText) {
+
+  const combo=String(comboText||'').trim(), opponent=String(opponentText||'');
+
+  const items=[...new Set(String(buildText).split(/[,;+|\n]+/).map(x=>resolveAcross(x.trim())).filter(Boolean).map(x=>x.item))];
+
+  const mentions=items.filter(x=>norm(combo).includes(norm(x))).length;
+
+  const steps=combo.split(/(?:→|->|\bthen\b|,)/i).map(x=>x.trim()).filter(Boolean);
+
+  const opener=/stun|catch|pull|grab|confirm|trap|freeze|hold|opener/i.test(combo);
+
+  const extension=steps.length>=2;
+
+  const finisher=/finish|finisher|burst|slam|execute|damage/i.test(combo)||steps.length>=3;
+
+  const purpose=/because|so that|pull|stun|freeze|break|cancel|launch|trap|force|bait|punish|counter|immun|pressure|confirm|escape|range|cooldown/i.test(combo);
+
+  const matchup=/against|counter|avoid|bait|punish|immune|immunity|range|cooldown|mobility|airborne|grounded|escape/i.test(combo);
+
+  const opp=norm(opponent);
+
+  const oppFruit=String(opponent).split(/[,;+|\n]+/).map(x=>resolveAcross(x.trim())).find(x=>x?.category==='fruits')?.item;
+
+  const badRubber=opp.includes('rubber') && /(lightning|rumble|ordinary gun|kabucha)/i.test(combo);
+
+  const badBlade=oppFruit==='Blade' && /sword damage/i.test(combo);
+
+  const efficient=steps.length>=2&&steps.length<=5;
+
+  const score=Math.max(0,Math.min(35,Math.round(Math.min(10,Math.max(0,steps.length-1)*2.5)+(opener?4:0)+(extension?3:0)+(finisher?3:0)+Math.min(6,mentions*2)+(purpose?6:0)+(matchup?5:0)+(efficient?5:0)-(badRubber||badBlade?8:0))));
+
+  return {total:score,steps:steps.length,mentions,opener,extension,finisher,purpose,matchup,efficient,badCounter:badRubber||badBlade};
+
+}
+
+function scoreSubmission(submission, opponent) {
+
+  const build=scoreBuild(`${submission.build}\n${submission.race}\n${submission.accessory}\n${submission.stats}`);
+
+  const combo=scoreCombo(submission.combo,submission.build,`${opponent?.build||''} ${opponent?.race||''} ${opponent?.accessory||''}`);
+
+  const buildPart=Math.round(build.total*.65);
+
+  const total=Math.min(100,buildPart+combo.total+(submission.race&&/cyborg/i.test(submission.race)&&/v3|energy core/i.test(submission.raceStage||'')?3:0));
+
+  return {...build,total,buildPart,comboScore:combo.total,combo,accessory:submission.accessory,stats:submission.stats,race:submission.race};
+
+}
+
+ 
+
 function buildChallengeModal(challengeId, userId) {
 
-  const modal = new ModalBuilder().setCustomId(`challenge_submit:${challengeId}:${userId}`).setTitle('Submit your PvP build');
+  const modal = new ModalBuilder().setCustomId(`challenge_submit:${challengeId}:${userId}`).setTitle('Submit build, combo & setup');
 
-  const build = new TextInputBuilder().setCustomId('build').setLabel('Your equipped build (comma separated)').setStyle(TextInputStyle.Paragraph).setRequired(true).setMaxLength(500).setPlaceholder('e.g. Godhuman, Dough, Spikey Trident, Kabucha');
+  const combo = new TextInputBuilder().setCustomId('combo').setLabel('Your actual combo — explain each move').setStyle(TextInputStyle.Paragraph).setRequired(true).setMaxLength(900).setPlaceholder('Opener → stun/catch → extension → finisher; explain what each move does and why it works');
 
-  const combo = new TextInputBuilder().setCustomId('combo').setLabel('Your combo / game plan').setStyle(TextInputStyle.Paragraph).setRequired(true).setMaxLength(700).setPlaceholder('Describe your opener, extension and finisher');
+  const accessory = new TextInputBuilder().setCustomId('accessory').setLabel('Accessory (or type None)').setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(80).setPlaceholder('Pale Scarf');
 
-  modal.addComponents(new ActionRowBuilder().addComponents(build), new ActionRowBuilder().addComponents(combo));
+  const race = new TextInputBuilder().setCustomId('race').setLabel('Race + stage (Cyborg V3 Energy Core)').setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(100).setPlaceholder('Cyborg V3 — Energy Core (T)');
+
+  const stats = new TextInputBuilder().setCustomId('stats').setLabel('Stat allocation').setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(120).setPlaceholder('Melee 2550 / Defense 2550 / Fruit 2550');
+
+  modal.addComponents(new ActionRowBuilder().addComponents(combo),new ActionRowBuilder().addComponents(accessory),new ActionRowBuilder().addComponents(race),new ActionRowBuilder().addComponents(stats));
 
   return modal;
 
 }
+
+ 
 
 const challenges = new Map();
 
@@ -712,7 +749,7 @@ function challengeBuildRows(id, userId) {
 
     new ActionRowBuilder().addComponents(
 
-      new ButtonBuilder().setCustomId(`challenge:submit:${id}:${userId}`).setLabel('Submit my build').setEmoji('🏁').setStyle(ButtonStyle.Success)
+      new ButtonBuilder().setCustomId(`challenge:submit:${id}:${userId}`).setLabel('Enter combo, accessory, race & stats').setEmoji('🏁').setStyle(ButtonStyle.Success)
 
     )
 
@@ -726,17 +763,13 @@ function scoreBreakdownText(score) {
 
   return [
 
-    `Build synergy: **${score.synergy}/18** — recognized item pairs that have a defined sequence.`,
+    `Build potential: **${score.buildPart ?? score.total}/65** — synergy, control, Instinct pressure, mobility and meta coverage.`,
 
-    `Control / stun: **${score.stun}/18** — presence of tools that can start or extend a catch.`,
+    `Actual combo: **${score.comboScore ?? 0}/35** — sequence, opener, conversion, finisher, move purpose and matchup awareness.`,
 
-    `Instinct pressure: **${score.ken}/15** — recognized options that can pressure or break Instinct; not every hit is guaranteed.`,
+    `Combo checks: ${score.combo?.steps ?? 0} steps; ${score.combo?.mentions ?? 0} equipped items named; opener ${score.combo?.opener?'yes':'unclear'}; finisher ${score.combo?.finisher?'yes':'unclear'}; purpose ${score.combo?.purpose?'explained':'unclear'}; matchup-aware ${score.combo?.matchup?'yes':'not detected'}; efficient ${score.combo?.efficient?'yes':'no'}.`,
 
-    `Mobility: **${score.mobility}/17** — options for chasing, repositioning, or disengaging.`,
-
-    `Meta relevance: **${score.meta}/17** — presence in the curated current reference set, not a universal tier ranking.`,
-
-    `Loadout coverage: **${score.items.length ? Math.min(15, score.items.length * 4) : 0}/15** — number of recognized equipped items.`
+    `Setup: race ${score.race||'not supplied'}; accessory ${score.accessory||'not supplied'}; stats ${score.stats||'not supplied'}.`
 
   ].join('\n');
 
@@ -750,7 +783,7 @@ function explainWinner(a, b, winnerName) {
 
     ['synergy','build synergy'],['stun','control / stun'],['ken','Instinct pressure'],
 
-    ['mobility','mobility'],['meta','meta relevance']
+    ['mobility','mobility'],['meta','meta relevance'],['comboScore','combo quality']
 
   ];
 
@@ -762,7 +795,13 @@ function explainWinner(a, b, winnerName) {
 
   const reasons = positive.slice(0,3).map(x => `• ${x.label}: ${Math.abs(x.delta)} point advantage`).join('\n');
 
-  return reasons || 'The builds were extremely close; no single category created a clear advantage.';
+  const winningScore=winnerName==='A'?a.score:b.score;
+
+  const comboNote = winningScore.combo ? `
+
+Combo review: ${winningScore.combo.purpose?'move purpose explained':'move purpose unclear'}; ${winningScore.combo.matchup?'matchup-aware':'not clearly matchup-aware'}; ${winningScore.combo.badCounter?'possible hard-counter mistake detected':'no obvious hard-counter mistake detected'}.` : '';
+
+  return (reasons || 'The builds were extremely close; no single category created a clear advantage.') + comboNote + '\nThis is a text-based heuristic, not a live fight simulation.';
 
 }
 
@@ -770,7 +809,15 @@ function explainWinner(a, b, winnerName) {
 
 const commands = [
 
-  new SlashCommandBuilder().setName('combo').setDescription('Generate a combo using only your selected loadout items')
+  new SlashCommandBuilder().setName('combo').setDescription('Generate a synergy-first combo using your full setup')
+
+    .addStringOption(o=>o.setName('accessory').setDescription('Your equipped accessory (choose None if not using one)').setRequired(true).setAutocomplete(true))
+
+    .addStringOption(o=>o.setName('race').setDescription('Your race').setRequired(true).addChoices(...ITEMS.races.map(x=>({name:x,value:x.toLowerCase()}))))
+
+    .addStringOption(o=>o.setName('race_stage').setDescription('Race stage / ability').setRequired(true).addChoices({name:'V1',value:'v1'},{name:'V2',value:'v2'},{name:'V3 — Cyborg Energy Core',value:'v3'},{name:'V4',value:'v4'}))
+
+    .addStringOption(o=>o.setName('stats').setDescription('Your stat split (e.g. Melee 2550 / Defense 2550 / Fruit 2550)').setRequired(true))
 
     .addStringOption(o=>o.setName('fighting_style').setDescription('Fighting style').setAutocomplete(true))
 
@@ -782,17 +829,11 @@ const commands = [
 
     .addStringOption(o=>o.setName('mutation_or_skin').setDescription('Optional Dragon form / skin').setAutocomplete(true))
 
-    .addStringOption(o=>o.setName('position').setDescription('Combo position').addChoices(
+    .addStringOption(o=>o.setName('position').setDescription('Combo position').addChoices({name:'Ground',value:'ground'},{name:'Air',value:'air'},{name:'Air-to-Ground Slam',value:'hybrid'}))
 
-      {name:'Ground',value:'ground'},{name:'Air',value:'air'},{name:'Air-to-Ground Slam',value:'hybrid'}))
+    .addStringOption(o=>o.setName('rank').setDescription('Execution difficulty').addChoices({name:'Beginner',value:'Beginner'},{name:'Amateur',value:'Amateur'},{name:'Pro',value:'Pro'}))
 
-    .addStringOption(o=>o.setName('rank').setDescription('Execution difficulty').addChoices(
-
-      {name:'Beginner',value:'Beginner'},{name:'Amateur',value:'Amateur'},{name:'Pro',value:'Pro'}))
-
-    .addStringOption(o=>o.setName('style_type').setDescription('Combo playstyle').addChoices(
-
-      {name:'Skilled',value:'Skilled'},{name:'Spammy / No-Skill',value:'Spammy / No-Skill'},{name:'Balanced / Meta',value:'Balanced / Meta'})),
+    .addStringOption(o=>o.setName('style_type').setDescription('Combo playstyle').addChoices({name:'Skilled',value:'Skilled'},{name:'Spammy / No-Skill',value:'Spammy / No-Skill'},{name:'Balanced / Meta',value:'Balanced / Meta'})),
 
   new SlashCommandBuilder().setName('meta').setDescription('View a curated PvP meta template')
 
@@ -826,15 +867,9 @@ const commands = [
 
       {name:'60 seconds',value:60},{name:'90 seconds',value:90},{name:'120 seconds',value:120})),
 
-  new SlashCommandBuilder().setName('counterbuild').setDescription('Get a suggested counter loadout for an opponent')
+  new SlashCommandBuilder().setName('counterbuild').setDescription('Predict and counter the opponent’s entire build')
 
-    .addStringOption(o=>o.setName('opponent_build').setDescription('Opponent fruit / weapon / build').setRequired(true).setAutocomplete(true)),
-
-  new SlashCommandBuilder().setName('countercombo').setDescription('Counter an opponent using only your equipped items')
-
-    .addStringOption(o=>o.setName('opponent_build').setDescription('Opponent fruit / weapon / build').setRequired(true).setAutocomplete(true))
-
-    .addStringOption(o=>o.setName('your_items').setDescription('Your equipped items (at least 1–2)').setRequired(true).setAutocomplete(true))
+    .addStringOption(o=>o.setName('opponent_build').setDescription('Enter fruit, style, sword, gun, race, accessory and stats').setRequired(true).setMaxLength(500).setAutocomplete(true)),
 
 ].map(c=>c.toJSON());
 
@@ -890,7 +925,7 @@ client.on(Events.InteractionCreate, async interaction => {
 
       if (focused.name === 'mutation_or_skin') source = ITEMS.mutations;
 
-      if (focused.name === 'opponent_build' || focused.name === 'your_items') source = [...ITEMS.fruits,...ITEMS.swords,...ITEMS.guns,...ITEMS.styles];
+      if (focused.name === 'opponent_build') source = [...ITEMS.fruits,...ITEMS.swords,...ITEMS.guns,...ITEMS.styles,...ITEMS.races,...ITEMS.accessories];
 
       const q = norm(focused.value);
 
@@ -910,23 +945,35 @@ client.on(Events.InteractionCreate, async interaction => {
 
     if (interaction.isModalSubmit() && interaction.customId.startsWith('challenge_submit:')) {
 
-      const [, id, userId] = interaction.customId.split(':');
+      const [,id,userId]=interaction.customId.split(':');
 
-      const session = challenges.get(id);
+      const session=challenges.get(id);
 
-      if (!session || Date.now() > session.deadline) return interaction.reply({content:'This challenge has expired.',ephemeral:true});
+      if(!session||Date.now()>session.deadline) return interaction.reply({content:'This challenge has expired.',ephemeral:true});
 
-      if (interaction.user.id !== userId || ![session.challenger.id,session.opponent.id].includes(userId))
+      if(interaction.user.id!==userId||![session.challenger.id,session.opponent.id].includes(userId)) return interaction.reply({content:'This submission is not assigned to your account.',ephemeral:true});
 
-        return interaction.reply({content:'This submission is not assigned to your account.',ephemeral:true});
+      const draft=session.drafts.get(userId)||{};
 
-      const build = interaction.fields.getTextInputValue('build');
+      const build=[draft.style,draft.fruit,draft.sword,draft.gun].filter(Boolean).join(', ');
 
-      const combo = interaction.fields.getTextInputValue('combo');
+      const combo=interaction.fields.getTextInputValue('combo').trim();
 
-      session.submissions.set(userId,{build,combo,score:scoreBuild(`${build}\n${combo}`)});
+      const accessory=interaction.fields.getTextInputValue('accessory').trim();
 
-      await interaction.reply({content:'Your build and combo have been submitted.',ephemeral:true});
+      const race=interaction.fields.getTextInputValue('race').trim();
+
+      const stats=interaction.fields.getTextInputValue('stats').trim();
+
+      const raceStage=/v3|energy core/i.test(race)?'V3 — Energy Core':/v4/i.test(race)?'V4':/v2/i.test(race)?'V2':'V1';
+
+      const finalCombo=/cyborg/i.test(race)&&/v3|energy core/i.test(raceStage)&&!/energy core/i.test(combo)?`Cyborg V3 Energy Core (T) — close-range lightning-field pressure / Instinct disruption → ${combo}`:combo;
+
+      const submission={build,combo:finalCombo,accessory,race,raceStage,stats};
+
+      session.submissions.set(userId,submission);
+
+      await interaction.reply({content:'Your full build, actual combo, accessory, race and stats have been submitted. The combo will be judged against the other player’s setup.',ephemeral:true});
 
       await publishChallengeResultIfReady(session);
 
@@ -1002,7 +1049,7 @@ client.on(Events.InteractionCreate, async interaction => {
 
         if (![session.challenger.id,session.opponent.id].includes(interaction.user.id)) return interaction.reply({content:'You are not part of this challenge.',ephemeral:true});
 
-        await interaction.reply({content:'Select your equipped items below. Leave unused slots as None. You need at least two selections.',components:challengeBuildRows(id,interaction.user.id),ephemeral:true});
+        await interaction.reply({content:'Select your equipped items below. Leave unused slots as None; then enter your actual combo, accessory, race and stats.',components:challengeBuildRows(id,interaction.user.id),ephemeral:true});
 
         return;
 
@@ -1014,43 +1061,21 @@ client.on(Events.InteractionCreate, async interaction => {
 
         if (!session.accepted) return interaction.reply({content:'The opponent must accept first.',ephemeral:true});
 
-        if (![session.challenger.id,session.opponent.id].includes(interaction.user.id) || (targetUserId && targetUserId !== interaction.user.id))
+        if (![session.challenger.id,session.opponent.id].includes(interaction.user.id) || (targetUserId && targetUserId !== interaction.user.id)) return interaction.reply({content:'This submit button belongs to the other player.',ephemeral:true});
 
-          return interaction.reply({content:'This submit button belongs to the other player.',ephemeral:true});
+        const draft=session.drafts.get(interaction.user.id)||{};
 
-        const draft = session.drafts.get(interaction.user.id) || {};
+        const selected=[draft.style&&{slot:'fighting_style',value:draft.style},draft.fruit&&{slot:'fruit',value:draft.fruit},draft.sword&&{slot:'sword',value:draft.sword},draft.gun&&{slot:'gun',value:draft.gun}].filter(Boolean);
 
-        const selected = [
+        if(selected.length<2) return interaction.reply({content:'Choose at least two equipped items first.',ephemeral:true});
 
-          draft.style && {slot:'fighting_style',value:draft.style},
-
-          draft.fruit && {slot:'fruit',value:draft.fruit},
-
-          draft.sword && {slot:'sword',value:draft.sword},
-
-          draft.gun && {slot:'gun',value:draft.gun}
-
-        ].filter(Boolean);
-
-        if (selected.length < 2) return interaction.reply({content:'Choose at least **two equipped items** using the dropdowns first.',ephemeral:true});
-
-        const route = makeCombo(selected,'hybrid','Amateur','Balanced / Meta');
-
-        const build = selected.map(x=>x.value).join(', ');
-
-        const combo = route.line;
-
-        session.submissions.set(interaction.user.id,{build,combo,score:scoreBuild(`${build}\n${combo}`)});
-
-        await interaction.reply({content:`🏁 Build submitted! **${selected.length} items** recorded. ${session.submissions.size}/2 players submitted.`,ephemeral:true});
-
-        await publishChallengeResultIfReady(session);
-
-        return;
+        return interaction.showModal(buildChallengeModal(id,interaction.user.id));
 
       }
 
     }
+
+ 
 
  
 
@@ -1076,13 +1101,25 @@ client.on(Events.InteractionCreate, async interaction => {
 
       const result = makeCombo(selected, interaction.options.getString('position'), rank, playstyle);
 
+      const accessory=interaction.options.getString('accessory');
+
+      const race=interaction.options.getString('race');
+
+      const raceStage=interaction.options.getString('race_stage');
+
+      const stats=interaction.options.getString('stats');
+
+      const comboLine=race==='cyborg'&&raceStage==='v3'?`Cyborg V3 Energy Core (T) — activate close to the opponent for lightning-field damage / Instinct pressure → ${result.line}`:result.line;
+
       const mutation = interaction.options.getString('mutation_or_skin');
 
       const embedOut = embed(`⚔️ ${result.modeLabel} — ${rank}`, result.rankInfo.color, [
 
-        {name:'Loadout (exact selections only)',value:selected.map(x=>`${x.slot.replace('_',' ')}: **${x.value}**`).join('\n') + (mutation ? `\nMutation / skin: **${resolveItem(mutation,ITEMS.mutations) || mutation}**` : '')},
+        {name:'Loadout & setup',value:selected.map(x=>`${x.slot.replace('_',' ')}: **${x.value}**`).join('\n')+`\nAccessory: **${accessory}**\nRace: **${race} ${raceStage.toUpperCase()}**\nStats: **${stats}**`+(mutation?`\nMutation / skin: **${resolveItem(mutation,ITEMS.mutations)||mutation}**`: '')},
 
-        {name:'Combo sequence',value:codeLine(result.line)},
+        {name:'Combo sequence — best synergy only',value:codeLine(comboLine)},
+
+        {name:'Why these moves',value:'The generator uses the best stored pair synergy or a compact opener → conversion route. It intentionally leaves out equipped items that do not improve this combo; keep them for utility or matchup swaps.'},
 
         {name:'Execution plan',value:result.steps},
 
@@ -1162,7 +1199,7 @@ client.on(Events.InteractionCreate, async interaction => {
 
         draco:'Draco: strong pressure and area denial; choose it when you can capitalize on close-range engagements.',
 
-        cyborg:'Cyborg: useful for pressure and disrupting clustered opponents; time V3/V4 effects around your combo window.',
+        cyborg:'Cyborg V3 Energy Core (T) is an active close-range lightning-field attack: use it to add damage ticks and Instinct pressure during a confirmed combo window. It is not a long-range opener; opponents can leave its radius. V4 effects are separate.',
 
         ghoul:'Ghoul: sustain and cooldown-oriented pressure; strongest when you stay active at close range.',
 
@@ -1244,7 +1281,7 @@ client.on(Events.InteractionCreate, async interaction => {
 
       );
 
-      const msg = await interaction.reply({content:`⚔️ ${interaction.user} challenges ${opponent} to a PvP build matchup!\nSubmission window: **${seconds}s** • Deadline: <t:${Math.floor(deadline/1000)}:R>\nIf accepted, both players submit their build and combo using the button.`,components:[row],fetchReply:true});
+      const msg = await interaction.reply({content:`⚔️ ${interaction.user} challenges ${opponent} to a PvP build + combo matchup!\nSubmission window: **${seconds}s** • Deadline: <t:${Math.floor(deadline/1000)}:R>\nIf accepted, both players submit their build and combo using the button.`,components:[row],fetchReply:true});
 
       session.messageId = msg.id;
 
@@ -1262,7 +1299,7 @@ client.on(Events.InteractionCreate, async interaction => {
 
           if (current.submissions.size === 2) return;
 
-          const zero = {total:0,synergy:0,stun:0,ken:0,mobility:0,meta:0,items:[]};
+          const zero = {total:0,buildPart:0,comboScore:0,synergy:0,stun:0,ken:0,mobility:0,meta:0,items:[],combo:{steps:0,mentions:0}};
 
           const a = current.submissions.get(current.challenger.id);
 
@@ -1308,99 +1345,97 @@ client.on(Events.InteractionCreate, async interaction => {
 
  
 
-    if (command === 'counterbuild' || command === 'countercombo') {
+    if (command === 'counterbuild') {
 
-      const rawOpponent = interaction.options.getString('opponent_build');
+      const raw=interaction.options.getString('opponent_build');
 
-      const tokens = rawOpponent.split(/[,;+|]+/).map(x=>x.trim()).filter(Boolean);
+      const tokens=raw.split(/[,;+|\n]+/).map(x=>x.trim()).filter(Boolean);
 
-      const opponentItems = tokens.map(resolveAcross).filter(Boolean);
+      const parsed=tokens.map(resolveAcross).filter(Boolean);
 
-      if (!opponentItems.length) return interaction.reply({content:'I could not recognize that opponent build. Try a fruit, sword, gun, or fighting style from autocomplete.',ephemeral:true});
+      const raceInput=tokens.some(x=>ITEMS.races.some(r=>norm(r)===norm(x))||/cyborg.*v3|energy core/i.test(x));
 
-      const opponentNames = [...new Set(opponentItems.map(x=>x.item))];
+      const accessoryInput=tokens.some(x=>ITEMS.accessories.some(a=>norm(a)===norm(x)));
 
-      const threat = opponentNames.join(' + ');
+      if(!parsed.length&&!raceInput&&!accessoryInput) return interaction.reply({content:'I could not recognize that build. Enter the opponent’s fruit, fighting style, sword, gun, race, accessory and stats, separated by commas.',ephemeral:true});
 
-      const counterPool = [
+      const item=cat=>parsed.find(x=>x.category===cat)?.item||'Not supplied';
 
-        {when:/portal/i,fruit:'Ice',sword:'Gravity Cane',gun:'Kabucha',style:'Godhuman',race:'Cyborg',accessory:'Pale Scarf',line:'Gravity Cane Z → Ice V (ground) → Kabucha Z → Godhuman chain',why:'Punish predictable Portal entries with ground control and a ranged check.'},
+      const fruit=item('fruits'), style=item('styles'), sword=item('swords'), gun=item('guns');
 
-        {when:/dough/i,fruit:'Ice',sword:'Spikey Trident',gun:'Skull Guitar',style:'Sharkman Karate',race:'Shark',accessory:'Swan Glasses',line:'Skull Guitar X → Spikey Trident X → Ice V → Sharkman chain',why:'Defensive race plus a confirmed stun/pull can interrupt Dough extensions.'},
+      const race=tokens.find(x=>ITEMS.races.some(r=>norm(r)===norm(x))||/cyborg.*v3|energy core/i.test(x))||'Not supplied';
 
-        {when:/kitsune|tiger|dragon|yeti/i,fruit:'Ice',sword:'Shark Anchor',gun:'Kabucha',style:'Godhuman',race:'Shark',accessory:'Leviathan Shield',line:'Kabucha Z → Shark Anchor X → Ice V (ground) → Godhuman chain',why:'Survive burst, punish the approach, and force a grounded exchange.'},
+      const accessory=tokens.find(x=>ITEMS.accessories.some(a=>norm(a)===norm(x)))||'Not supplied';
 
-        {when:/lightning|rumble|pole/i,fruit:'Sand',sword:'Spikey Trident',gun:'Serpent Bow',style:'Godhuman',race:'Rabbit',accessory:'Hunter Cape',line:'Serpent Bow X → Spikey Trident X → Sand X → Sand V',why:'Use mobility and a pull to disrupt linear ranged pressure.'},
+      const stats=(raw.match(/(?:melee|defense|sword|blox\s*fruit|fruit|gun)[^,;]*/i)||[])[0]||'Not supplied';
 
-        {when:/dark/i,fruit:'Light',sword:'Yama',gun:'Kabucha',style:'Electric Claw',race:'Rabbit',accessory:'Pilot Helmet',line:'Kabucha Z → Yama X → Light C → Electric Claw chain',why:'Mobility helps avoid predictable Dark control and re-engage after a whiff.'}
+      const n=norm(raw), has=(...v)=>v.some(x=>n.includes(norm(x)));
 
-      ];
+      const rules=[];
 
-      const chosen = counterPool.find(x=>x.when.test(threat)) || {
+      if(fruit==='Lightning') rules.push('**True counter: Rubber vs Lightning/Rumble fruit.** Rubber Body makes ordinary Lightning/Rumble fruit attacks ineffective. Exceptions matter: Lightning Z can still stun, and Electric Claw plus Pole (both forms) can still damage Rubber.');
 
-        fruit:'Ice',sword:'Spikey Trident',gun:'Kabucha',style:'Godhuman',race:'Shark',accessory:'Pale Scarf',
+      if(fruit==='Rubber') rules.push('**Against Rubber:** do not rely on Lightning/Rumble fruit attacks, ordinary guns or basic Electric style. Use non-electric fruit pressure; Electric Claw and Pole are notable exceptions to Rubber Body.');
 
-        line:'Kabucha Z → Spikey Trident X → Ice V (ground) → Godhuman Z → C (hold) → X',
+      if(fruit==='Blade') rules.push('**True counter: Blade fruit vs sword damage.** Blade Body makes the user immune to sword attacks. Do not make sword damage your main win condition; use fruit, fighting style and/or gun pressure.');
 
-        why:'General-purpose control counter: stun first, pull into a grounded confirm, then finish.'
+      if(sword!=='Not supplied') rules.push('**Counter option: Blade fruit vs sword users.** Blade Body is a defensive answer to sword damage, but does not counter the opponent’s fruit, style or gun.');
 
-      };
+      if(/cyborg/.test(n)&&/v3|energycore/.test(n)) rules.push('**Cyborg V3 Energy Core:** expect a close-range lightning field, damage ticks, defense while active and Instinct disruption. Bait activation, leave the short radius, then punish recovery; do not stand beside the user and trade.');
 
-      if (command === 'counterbuild') {
+      if(fruit==='Buddha') rules.push('**Against Buddha:** avoid prolonged close-range trades. Use range, mobility and confirmed control to punish predictable approaches; no single fruit is claimed as a guaranteed hard counter.');
 
-        return interaction.reply({embeds:[embed('🛡️ Suggested counter build',0x16a085,[
+      const predicted=[];
 
-          {name:'Opponent threat',value:threat},
+      if(gun!=='Not supplied'&&MOVE_DATA.guns[gun]?.stun) predicted.push(MOVE_DATA.guns[gun].stun);
 
-          {name:'Counter loadout',value:`Style: **${chosen.style}**\nFruit: **${chosen.fruit}**\nSword: **${chosen.sword}**\nGun: **${chosen.gun}**\nRace: **${chosen.race}**\nAccessory: **${chosen.accessory}**`},
+      if(sword!=='Not supplied'&&MOVE_DATA.swords[sword]?.opener) predicted.push(MOVE_DATA.swords[sword].opener);
 
-          {name:'Counter combo',value:codeLine(chosen.line)},
+      if(fruit!=='Not supplied'&&MOVE_DATA.fruits[fruit]) predicted.push(MOVE_DATA.fruits[fruit].ground||MOVE_DATA.fruits[fruit].air||MOVE_DATA.fruits[fruit].slam);
 
-          {name:'Why it can work',value:chosen.why},
+      if(style!=='Not supplied'&&MOVE_DATA.styles[style]?.chain) predicted.push(MOVE_DATA.styles[style].chain);
 
-          {name:'How to shut them down',value:'Bait the opponent’s mobility or long cooldown, avoid trading into their strongest range, confirm with your gun/pull, then use the grounded route. Swap pieces to match what you actually own.'}
+      const prediction=predicted.length?predicted.slice(0,3).join(' → '):'No exact move route is stored for this combination. Expect a confirmed catch/stun followed by their strongest fruit or weapon conversion; exact sequence is not verified.';
 
-        ])]});
+      let c={fruit:'Ice',style:'Godhuman',sword:'Spikey Trident',gun:'Kabucha',race:'Shark',accessory:'Pale Scarf',line:'Kabucha Z (confirm) → Spikey Trident X (pull) → Ice V (ground) → Godhuman follow-up',why:'General control counter: confirm at range, pull into grounded control, then convert.'};
 
-      }
+      if(fruit==='Lightning') c={fruit:'Rubber',style:'Godhuman',sword:'Spikey Trident',gun:'Kabucha',race:'Rabbit',accessory:'Hunter Cape',line:'Use Rubber Body to blunt ordinary Lightning fruit attacks → bait Lightning Z / mobility → Spikey Trident X on a confirmed opening → Godhuman conversion',why:'Rubber is the genuine fruit counter to ordinary Lightning/Rumble fruit attacks; remember the Electric Claw, Pole and Lightning Z exceptions.'};
 
-      const ownRaw = interaction.options.getString('your_items');
+      else if(fruit==='Rubber') c={fruit:'Ice',style:'Electric Claw',sword:'Pole (2nd Form)',gun:'Skull Guitar',race:'Rabbit',accessory:'Hunter Cape',line:'Skull Guitar X (confirm) → Ice ground control → Electric Claw conversion; Pole V2 only on a confirmed catch',why:'Avoid Lightning and ordinary gun/basic Electric pressure into Rubber; Electric Claw and Pole are exceptions.'};
 
-      const ownTokens = ownRaw.split(/[,;+|]+/).map(x=>x.trim()).filter(Boolean);
+      else if(fruit==='Blade') c={fruit:'Ice',style:'Godhuman',sword:'Do not rely on sword damage',gun:'Kabucha',race:'Rabbit',accessory:'Pale Scarf',line:'Kabucha Z (confirm) → Ice V (ground) → Godhuman chain; keep sword damage out of the win condition',why:'Blade Body blocks sword damage, so the suggested counter route uses fruit, gun and fighting style.'};
 
-      const own = [...new Set(ownTokens.map(resolveAcross).filter(Boolean).map(x=>x.item))];
+      else if(fruit==='Portal') c={fruit:'Ice',style:'Godhuman',sword:'Gravity Cane',gun:'Kabucha',race:'Cyborg',accessory:'Pale Scarf',line:'Kabucha Z (check) → Gravity Cane Z (pull) → Ice V (ground) → Godhuman conversion',why:'Ranged checking and grounded control can punish predictable Portal entries; do not chase blindly through portals.'};
 
-      if (!own.length) return interaction.reply({content:'I could not recognize any of your equipped items. Enter at least one or two valid items, separated by commas.',ephemeral:true});
+      else if(fruit==='Dough') c={fruit:'Ice',style:'Sharkman Karate',sword:'Spikey Trident',gun:'Skull Guitar',race:'Shark',accessory:'Swan Glasses',line:'Skull Guitar X (stun) → Spikey Trident X (pull) → Ice ground confirm → Sharkman follow-up',why:'A defensive control setup intended to interrupt Dough extensions after a confirmed catch.'};
 
-      const ownSet = new Set(own);
+      else if(['Kitsune','Tiger','Dragon','Yeti'].includes(fruit)) c={fruit:'Ice',style:'Godhuman',sword:'Shark Anchor',gun:'Kabucha',race:'Shark',accessory:'Leviathan Shield',line:'Kabucha Z (check) → Shark Anchor X (confirm) → Ice ground control → Godhuman conversion',why:'Defensive grounded-control answer to a high-mobility burst build; do not trade into its strongest burst.'};
 
-      const ownSynergy = SYNERGIES.find(s=>s.items.every(x=>ownSet.has(x)));
+      const summary=`Fruit: **${fruit}**\nStyle: **${style}**\nSword: **${sword}**\nGun: **${gun}**\nRace: **${race}**\nAccessory: **${accessory}**\nStats: **${stats}**`;
 
-      const ownRoutes = own.map(item=>{
+      return interaction.reply({embeds:[embed('🛡️ Full-build counter analysis',0x16a085,[
 
-        const fruit=MOVE_DATA.fruits[item], sword=MOVE_DATA.swords[item], gun=MOVE_DATA.guns[item], style=MOVE_DATA.styles[item];
+        {name:'Opponent’s full build — parsed',value:summary},
 
-        return fruit?.ground || sword?.opener || gun?.stun || style?.chain || null;
+        {name:'Predicted opponent combo / game plan',value:codeLine(prediction)},
 
-      }).filter(Boolean);
+        {name:'True fruit and matchup counters',value:rules.join('\n\n')||'No specific hard-counter rule matched. The recommendation is a tactical answer based on range, control and matchup coverage—not a guaranteed fruit counter.'},
 
-      const ownLine = ownSynergy?.line || ownRoutes.join(' → ') || 'No verified move route is stored for these selected items yet. The bot will not invent move names.';
+        {name:'Your recommended counter-build',value:`Fruit: **${c.fruit}**\nFighting style: **${c.style}**\nSword: **${c.sword}**\nGun: **${c.gun}**\nRace: **${c.race}**\nAccessory: **${c.accessory}**`},
 
-      return interaction.reply({embeds:[embed('🎯 Counter combo — equipped items only',0x8e44ad,[
+        {name:'Counter combo — only useful pieces',value:codeLine(c.line)},
 
-        {name:'Opponent threat',value:threat},
+        {name:'Why it can work',value:c.why},
 
-        {name:'Your supplied items',value:own.join(' • ')},
+        {name:'Matchup plan',value:'Bait their main catch or mobility cooldown, respect their effective range, and only extend after a confirmed hit. Do not force every equipped item into one combo; save unused tools for neutral, escape or another opening.'},
 
-        {name:'Counter route',value:codeLine(ownLine)},
-
-        {name:'Strategy',value:`${chosen.why}\nUse only the items listed above. This route does not add the suggested counterbuild's weapons or fruit.`},
-
-        {name:'Matchup tip',value:'Bait their main cooldown, preserve one movement option, and only extend after a confirmed hit. If the first hit misses, reset neutral rather than forcing the sequence.'}
+        {name:'Accuracy note',value:'Predicted routes use only move data stored in this bot. It cannot simulate hitboxes, damage, latency or player execution; treat unlisted routes as tactical predictions, not verified combos.'}
 
       ])]});
 
     }
+
+ 
 
   } catch (error) {
 
@@ -1432,6 +1467,8 @@ async function publishChallengeResultIfReady(session) {
 
   const b = session.submissions.get(session.opponent.id);
 
+  a.score=scoreSubmission(a,b); b.score=scoreSubmission(b,a);
+
   const winner = a.score.total === b.score.total ? null : a.score.total > b.score.total ? session.challenger : session.opponent;
 
   const scoreLines = (label, s) => `${label}: **${s.total}/100** — synergy ${s.synergy}, stun ${s.stun}, Ken ${s.ken}, mobility ${s.mobility}, meta ${s.meta}, item coverage ${s.items.length}`;
@@ -1446,9 +1483,9 @@ async function publishChallengeResultIfReady(session) {
 
     {name:'Why the winner won',value:winner ? explainWinner(a,b,winner.id === session.challenger.id ? 'A' : 'B') : 'No winner: the heuristic scores were tied.'},
 
-    {name:'Builds submitted',value:`**${session.challenger.username}:** ${a.build.slice(0,400)}\nCombo: ${a.combo.slice(0,400)}\n\n**${session.opponent.username}:** ${b.build.slice(0,400)}\nCombo: ${b.combo.slice(0,400)}`},
+    {name:'Builds & setup submitted',value:`**${session.challenger.username}:** ${a.build.slice(0,160)}\nCombo: ${a.combo.slice(0,160)}\nAccessory: ${a.accessory} • Race: ${a.race} • Stats: ${a.stats}\n\n**${session.opponent.username}:** ${b.build.slice(0,160)}\nCombo: ${b.combo.slice(0,160)}\nAccessory: ${b.accessory} • Race: ${b.race} • Stats: ${b.stats}`},
 
-    {name:'Why the score differed',value:'Scores compare the submitted loadouts using the categories above. They are build-potential estimates, not match results: the bot cannot see player skill, aim, ping, mastery, awakening, race V4 timing, stats or actual combat.'}
+    {name:'Why the score differed',value:'Scores compare the submitted build AND the actual combo. Combo points reward a clear opener, useful extension, finisher, explanation of what moves do, matchup awareness and efficient sequencing. This remains a text-based heuristic: the bot cannot verify hitboxes, timing, damage, aim, ping or player execution.'}
 
   ]);
 
